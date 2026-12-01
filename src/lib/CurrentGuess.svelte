@@ -14,15 +14,17 @@
 		)
 	);
 
-	// The bubble is a popover: tapping the row (or the bubble) toggles it, and a
-	// tap anywhere else (e.g. the on-screen keyboard) dismisses it.
-	let open = $state(false);
+	// Bubble steps: 0 = hidden, 1 = explains the "…", 2 = shows the hint.
+	// Mouse: hover shows the explanation, click reveals the hint, leaving closes it.
+	// Touch (no hover): tap shows the explanation, tap again the hint, and a tap
+	// outside (e.g. the keyboard) closes it. Clicks only ever advance, never hide.
+	let step = $state(0);
 	let root: HTMLElement | undefined = $state();
 </script>
 
 <svelte:window
 	onpointerdown={(e) => {
-		if (open && root && !root.contains(e.target as Node)) open = false;
+		if (step && root && !root.contains(e.target as Node)) step = 0;
 	}}
 />
 
@@ -30,7 +32,13 @@
 	bind:this={root}
 	class:invalid
 	class="current-guess"
-	onclick={() => (open = !open)}
+	onpointerenter={(e) => {
+		if (e.pointerType === 'mouse' && step === 0) step = 1;
+	}}
+	onpointerleave={(e) => {
+		if (e.pointerType === 'mouse') step = 0;
+	}}
+	onclick={() => (step = step === 0 ? 1 : 2)}
 	class:too-short={tooShort}
 	data-tooltip={tooShort ? 'Word is at least ${minWordLength} letters long.' : ''}
 >
@@ -42,18 +50,22 @@
 			/>{/key}
 	{/key}
 	{#if tooShort}<div class="hint-wrap">
-			<div class="hint" class:open>
+			<div class="hint" class:open={step > 0}>
 				<SpeechBubble position="left">
 					Word must be at least <b>{minWordLength}</b>
 					{#if minWordLength !== 1}letters{:else}letter{/if} long!
 					{#if template && template.search(/\w/) !== -1}
 						<br />
 						<br />
-						<span class="extra-hint">
-							(the shortest possible<br /> pattern is<br /><span class="template"
-								>{template}</span
-							>)
-						</span>
+						{#if step === 2}
+							<span class="extra-hint">
+								(the shortest possible<br /> pattern is<br /><span class="template"
+									>{template}</span
+								>)
+							</span>
+						{:else}
+							<span class="hint-cue">(click the … for a hint)</span>
+						{/if}
 					{/if}
 				</SpeechBubble>
 			</div>
@@ -70,6 +82,9 @@
 	}
 	.extra-hint .template {
 		font-size: 1.2em;
+	}
+	.hint-cue {
+		font-size: 0.8em;
 	}
 	.current-guess {
 		position: relative;
