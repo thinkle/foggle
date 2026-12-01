@@ -15,13 +15,37 @@
 	);
 
 	let showHint = $state(false);
+	// The bubble is driven by state rather than :hover, so it can be opened and
+	// toggled by tap (touch has no real hover) and stays put while you click it.
+	let open = $state(false);
+	let root: HTMLElement | undefined = $state();
+
+	function closeBubble() {
+		open = false;
+		showHint = false;
+	}
 </script>
 
+<svelte:window
+	onpointerdown={(e) => {
+		// tap/click anywhere outside the row (and its bubble) dismisses the bubble
+		if (open && root && !root.contains(e.target as Node)) closeBubble();
+	}}
+/>
+
 <div
+	bind:this={root}
 	class:invalid
 	class="current-guess"
-	onclick={() => (showHint = !showHint)}
-	onmouseleave={() => (showHint = false)}
+	onpointerenter={() => (open = true)}
+	onpointerleave={(e) => {
+		// mouse leaving dismisses; touch dismisses via the outside-tap handler above
+		if (e.pointerType === 'mouse') closeBubble();
+	}}
+	onclick={() => {
+		open = true;
+		showHint = !showHint;
+	}}
 	class:too-short={tooShort}
 	data-tooltip={tooShort ? 'Word is at least ${minWordLength} letters long.' : ''}
 >
@@ -33,7 +57,7 @@
 			/>{/key}
 	{/key}
 	{#if tooShort}<div class="hint-wrap">
-			<div class="hint">
+			<div class="hint" class:open>
 				<SpeechBubble position="left">
 					Word must be at least <b>{minWordLength}</b>
 					{#if minWordLength !== 1}letters{:else}letter{/if} long!
@@ -85,18 +109,18 @@
 		position: absolute;
 		visibility: hidden;
 		pointer-events: none;
-		cursor: pointer;
 		bottom: 1em;
 		left: 1em;
 		width: min(25em, 80vw);
 		transition: all 0.5s;
 		transform: translateX(-100vw);
 	}
-	.current-guess:hover .hint {
+	.hint.open {
 		visibility: visible;
-		/* Let clicks land on the bubble itself (it is a DOM child of .current-guess),
-		   so toggling the hint doesn't fire mouseleave and dismiss the pop-up. */
+		/* The bubble is a DOM child of .current-guess, so taps on it count as taps
+		   on the row (toggling the hint) rather than falling through and dismissing it. */
 		pointer-events: auto;
+		cursor: pointer;
 		animation: blop-in 0.5s forwards;
 	}
 
