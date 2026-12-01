@@ -85,6 +85,7 @@
 		position: absolute;
 		visibility: hidden;
 		pointer-events: none;
+		cursor: pointer;
 		bottom: 1em;
 		left: 1em;
 		width: min(25em, 80vw);
@@ -93,6 +94,9 @@
 	}
 	.current-guess:hover .hint {
 		visibility: visible;
+		/* Let clicks land on the bubble itself (it is a DOM child of .current-guess),
+		   so toggling the hint doesn't fire mouseleave and dismiss the pop-up. */
+		pointer-events: auto;
 		animation: blop-in 0.5s forwards;
 	}
 
