@@ -14,14 +14,23 @@
 		)
 	);
 
-	let showHint = $state(false);
+	// The bubble is a popover: tapping the row (or the bubble) toggles it, and a
+	// tap anywhere else (e.g. the on-screen keyboard) dismisses it.
+	let open = $state(false);
+	let root: HTMLElement | undefined = $state();
 </script>
 
+<svelte:window
+	onpointerdown={(e) => {
+		if (open && root && !root.contains(e.target as Node)) open = false;
+	}}
+/>
+
 <div
+	bind:this={root}
 	class:invalid
 	class="current-guess"
-	onclick={() => (showHint = !showHint)}
-	onmouseleave={() => (showHint = false)}
+	onclick={() => (open = !open)}
 	class:too-short={tooShort}
 	data-tooltip={tooShort ? 'Word is at least ${minWordLength} letters long.' : ''}
 >
@@ -33,22 +42,18 @@
 			/>{/key}
 	{/key}
 	{#if tooShort}<div class="hint-wrap">
-			<div class="hint">
+			<div class="hint" class:open>
 				<SpeechBubble position="left">
 					Word must be at least <b>{minWordLength}</b>
 					{#if minWordLength !== 1}letters{:else}letter{/if} long!
 					{#if template && template.search(/\w/) !== -1}
 						<br />
 						<br />
-						{#if showHint}
-							<span class="extra-hint">
-								(the shortest possible<br /> pattern is<br /><span class="template"
-									>{template}</span
-								>)
-							</span>
-						{:else}
-							<span class="hint-cue">(click for hint)</span>
-						{/if}
+						<span class="extra-hint">
+							(the shortest possible<br /> pattern is<br /><span class="template"
+								>{template}</span
+							>)
+						</span>
 					{/if}
 				</SpeechBubble>
 			</div>
@@ -66,9 +71,6 @@
 	.extra-hint .template {
 		font-size: 1.2em;
 	}
-	.hint-cue {
-		font-size: 0.8em;
-	}
 	.current-guess {
 		position: relative;
 	}
@@ -85,18 +87,18 @@
 		position: absolute;
 		visibility: hidden;
 		pointer-events: none;
-		cursor: pointer;
 		bottom: 1em;
 		left: 1em;
 		width: min(25em, 80vw);
 		transition: all 0.5s;
 		transform: translateX(-100vw);
 	}
-	.current-guess:hover .hint {
+	.hint.open {
 		visibility: visible;
-		/* Let clicks land on the bubble itself (it is a DOM child of .current-guess),
-		   so toggling the hint doesn't fire mouseleave and dismiss the pop-up. */
+		/* The bubble is a DOM child of .current-guess, so taps on it count as taps
+		   on the row (toggling the hint) rather than falling through and dismissing it. */
 		pointer-events: auto;
+		cursor: pointer;
 		animation: blop-in 0.5s forwards;
 	}
 
