@@ -40,6 +40,7 @@ amygdala	obscure or niche
 ana	proper noun or brand
 analogue	british spelling
 analyse	british spelling
+anapestic	removed
 ancestors	inflected form
 angelica	obscure or niche
 animals	inflected form
@@ -115,6 +116,7 @@ biggest	inflected form
 billy	proper noun or brand
 binky	slang, abbreviation or fragment
 bio	slang, abbreviation or fragment
+birdbrain	removed
 birdfeeder	two words in print (valid guess, not an answer)
 birds	inflected form
 bisexual	sensitive: never the answer, but fine to show
@@ -230,6 +232,7 @@ coatrack	obscure or niche
 cock	sensitive: never the answer, but fine to show
 cocker	obscure or niche
 coco	obscure or niche
+codswallop	removed
 col	slang, abbreviation or fragment
 cole	proper noun or brand
 collation	obscure or niche
@@ -339,6 +342,7 @@ dexter	proper noun or brand
 diagnosed	inflected form
 dick	sensitive: never the answer, but fine to show
 dildo	sensitive: never the answer, but fine to show
+dillydally	removed
 dingle	obscure or niche
 dipole	obscure or niche
 disabled	inflected form
@@ -394,6 +398,7 @@ ed	slang, abbreviation or fragment
 edger	obscure or niche
 educated	inflected form
 eff	slang, abbreviation or fragment
+efface	removed
 effloresce	removed from upcoming (obscure)
 ejaculate	sensitive: never the answer, but fine to show
 el	slang, abbreviation or fragment
@@ -495,6 +500,8 @@ fulfilment	british spelling
 gabby	slang, abbreviation or fragment
 gaga	slang, abbreviation or fragment
 galangal	obscure or niche
+galoot	removed
+galosh	removed
 games	inflected form
 ganglion	obscure or niche
 ganja	obscure or niche
@@ -538,6 +545,7 @@ gyrus	obscure or niche
 ha	slang, abbreviation or fragment
 hadron	obscure or niche
 halfbreed	offensive
+halva	removed
 halvah	variant spelling
 halves	inflected form
 hank	proper noun or brand
@@ -878,6 +886,7 @@ pinkie	variant spelling
 pinking	inflected form
 piss	offensive: only a curse word or slur, hidden from the analysis tab
 placer	obscure or niche
+placket	removed
 plasmid	obscure or niche
 platy	obscure or niche
 playdough	proper noun or brand
@@ -929,6 +938,7 @@ pussy	offensive: only a curse word or slur, hidden from the analysis tab
 qualified	inflected form
 quasi	slang, abbreviation or fragment
 racecar	two words in print (valid guess, not an answer)
+raclette	removed
 raiders	inflected form
 raja	proper noun or brand
 rand	obscure or niche
@@ -1000,6 +1010,7 @@ scarves	plural ending in s (irregular)
 scattered	inflected form
 sceptical	british spelling
 schist	obscure or niche
+schlemiel	removed
 sci	slang, abbreviation or fragment
 sciences	inflected form
 scissor	slang, abbreviation or fragment
@@ -1022,6 +1033,7 @@ sensual	sensitive: never the answer, but fine to show
 sensuality	sensitive: never the answer, but fine to show
 sepia	obscure or niche
 sept	slang, abbreviation or fragment
+sestina	removed
 sewn	inflected form
 sexiness	sensitive: never the answer, but fine to show
 sexually	sensitive: never the answer, but fine to show
@@ -1063,6 +1075,7 @@ soldering	inflected form
 solidified	inflected form
 soundbar	removed from upcoming (obscure)
 sounds	inflected form
+sousaphone	removed
 soviet	proper noun or brand
 sox	slang, abbreviation or fragment
 soya	british spelling
@@ -1079,6 +1092,7 @@ spic	blocked: slur, not even a valid guess
 spics	blocked: slur, not even a valid guess
 spitz	obscure or niche
 spoilt	british spelling
+spondee	removed
 springer	proper noun or brand
 springs	inflected form
 spurs	inflected form
@@ -1136,8 +1150,10 @@ tarsus	obscure or niche
 tatting	inflected form
 tech	slang, abbreviation or fragment
 tee	slang, abbreviation or fragment
+teether	removed
 tel	slang, abbreviation or fragment
 telly	british spelling
+tercet	removed
 terry	proper noun or brand
 tessera	obscure or niche
 testa	obscure or niche
@@ -1174,6 +1190,9 @@ trans	slang, abbreviation or fragment
 transcribed	inflected form
 treehouse	two words in print (valid guess, not an answer)
 tried	inflected form
+trochaic	removed
+troche	removed
+trochee	removed
 troops	inflected form
 trotter	obscure or niche
 troy	proper noun or brand

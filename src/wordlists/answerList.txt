@@ -460,7 +460,6 @@ analyst
 analytical
 analyze
 anapest
-anapestic
 anaphora
 anarchism
 anatomy
@@ -1288,7 +1287,6 @@ bipolar
 birch
 bird
 birdbath
-birdbrain
 birdcage
 birdhouse
 birdie
@@ -2418,7 +2416,6 @@ codeine
 coder
 codex
 codfish
-codswallop
 coerce
 coexist
 coffee
@@ -3618,7 +3615,6 @@ diligence
 diligent
 diligently
 dill
-dillydally
 dilute
 dim
 dime
@@ -4104,7 +4100,6 @@ educational
 educator
 eel
 eerie
-efface
 effect
 effective
 effectively
@@ -5282,9 +5277,7 @@ gallery
 gallon
 gallop
 gallows
-galoot
 galore
-galosh
 galvanize
 gambit
 gambling
@@ -5757,7 +5750,6 @@ hallway
 halo
 halt
 halter
-halva
 halve
 ham
 hamburger
@@ -9297,7 +9289,6 @@ placemat
 placement
 placenta
 placid
-placket
 plagiarism
 plague
 plaid
@@ -9965,7 +9956,6 @@ racist
 rack
 racket
 racketeering
-raclette
 raconteur
 racquetball
 radar
@@ -10896,7 +10886,6 @@ scent
 scepter
 schedule
 scheme
-schlemiel
 schnapps
 schnitzel
 scholar
@@ -11102,7 +11091,6 @@ servile
 sesame
 session
 sestet
-sestina
 set
 settee
 setting
@@ -11621,7 +11609,6 @@ soup
 sour
 source
 sourdough
-sousaphone
 south
 southbound
 southeast
@@ -11729,7 +11716,6 @@ spoiler
 spoke
 spoken
 spokesperson
-spondee
 sponge
 spongy
 sponsor
@@ -12424,7 +12410,6 @@ teenage
 teenager
 teeny
 teeth
-teether
 telecommunication
 telecommunications
 telegraph
@@ -12473,7 +12458,6 @@ tenuous
 tenure
 tequila
 terabyte
-tercet
 teriyaki
 term
 terminal
@@ -12917,9 +12901,6 @@ triumphant
 trivet
 trivia
 trivial
-trochaic
-troche
-trochee
 troll
 trolley
 trombone
