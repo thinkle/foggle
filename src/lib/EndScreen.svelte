@@ -18,8 +18,10 @@
 		victory,
 		hardModeWin = false,
 		onPlayAgain,
+		onBackToToday,
 		mode,
-		puzzleId
+		puzzleId,
+		archive = false
 	}: {
 		theWord: string;
 		guesses: string[];
@@ -29,6 +31,8 @@
 		mode: PuzzleType;
 		onPlayAgain: () => void;
 		puzzleId?: number;
+		archive?: boolean;
+		onBackToToday?: () => void;
 	} = $props();
 
 	const getExpression = (theWord, positive) => {
@@ -108,10 +112,7 @@
 			{showAnalysis ? 'Hide' : 'Show'} Analysis
 		</button>
 		{#if showAnalysis}
-			<dialog
-				bind:this={analysisDialog}
-				onclose={() => (showAnalysis = false)}
-			>
+			<dialog bind:this={analysisDialog} onclose={() => (showAnalysis = false)}>
 				<button class="close" onclick={() => (showAnalysis = false)}>&times;</button>
 				<Analysis {guesses} {theWord} {feedback} />
 			</dialog>
@@ -120,11 +121,23 @@
 {/snippet}
 
 {#snippet share()}
-	<SharePuzzle {mode} {theWord} {guesses} {feedback} {victory} {hardModeWin} {puzzleId} />
+	<SharePuzzle
+		{mode}
+		{theWord}
+		{guesses}
+		{feedback}
+		{victory}
+		{hardModeWin}
+		{puzzleId}
+		{archive}
+	/>
 {/snippet}
 
 {#snippet playAgain()}
-	{#if mode === 'daily'}
+	{#if archive}
+		<a class="archive-link" href="/archive">Back to the archive</a>
+		<button onclick={onBackToToday}>Today's Daily</button>
+	{:else if mode === 'daily'}
 		<p>There will be a new daily puzzle tomorrow!</p>
 		<button onclick={onPlayAgain}>Play Unlimited Mode</button>
 	{:else if !hasAttemptedDaily(getDayIndex())}
@@ -140,7 +153,10 @@
 	<div class="victory end-screen">
 		<SpeechBubble position="left">
 			<p>
-				The <em>fog</em> has <em>lifted</em>!{#if hardModeWin}<span class="hard-asterisk" title="Won in hard mode">*</span>{/if}
+				The <em>fog</em> has <em>lifted</em>!{#if hardModeWin}<span
+						class="hard-asterisk"
+						title="Won in hard mode">*</span
+					>{/if}
 				<br /><span class="big"
 					>{'{'}{guesses.length == 1 ? 'Bingo!' : expression}{'}'}</span
 				>
@@ -164,7 +180,7 @@
 					{@render share()}
 				</div>
 			</div>
-			<StreakInfo {mode} victorious={victory} {theWord}></StreakInfo>
+			{#if !archive}<StreakInfo {mode} victorious={victory} {theWord}></StreakInfo>{/if}
 			<br />{@render playAgain()}
 		</SpeechBubble>
 	</div>
@@ -176,7 +192,11 @@
 				<em>{expression}</em>
 				<br />
 				The word was
-				<br /><Word word={theWord} answer={theWord} feedback={feedback.letterKnowledge as FEEDBACK[]} />
+				<br /><Word
+					word={theWord}
+					answer={theWord}
+					feedback={feedback.letterKnowledge as FEEDBACK[]}
+				/>
 				<br />the fog persists&hellip;
 				<br />
 				but you <em class="big">{getClosenessExpression(feedback.progress)}</em>

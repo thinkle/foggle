@@ -29,4 +29,6 @@ export type Game = {
 	id: number;
 	type: PuzzleType;
 	word: string;
+	/** A past daily played from the archive. */
+	archive?: boolean;
 };

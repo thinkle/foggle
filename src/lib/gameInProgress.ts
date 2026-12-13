@@ -9,6 +9,10 @@ export interface SavedGame {
 	puzzleType: PuzzleType;
 	puzzleId: number;
 	solved?: boolean;
+	/** Set on history entries for dailies that were played after their own day (archive). */
+	playedLate?: boolean;
+	/** Runtime flag: this game is an archive play, so it uses its own storage slot. */
+	archive?: boolean;
 }
 
 export interface GameResult {
@@ -20,6 +24,7 @@ export interface GameResult {
 
 const SAVED_GAME_KEY = 'savedGame';
 const SAVED_DAILY_KEY = 'savedDaily';
+const SAVED_ARCHIVE_KEY = 'savedArchive';
 const COMPLETED_DAILY_KEY = 'playedDailies';
 const COMPLETED_EXTRA_KEY = 'playedGames';
 const SAVED_MODE_KEY = 'puzzleMode';
@@ -139,6 +144,10 @@ export function setSavedGame(game: SavedGame): void {
 		// early exit on no guesses -- no need to save
 		return;
 	}
+	if (game.archive) {
+		setSavedArchiveGame(game);
+		return;
+	}
 	if (game.puzzleType == 'daily') {
 		saveDailyAttempt(game.puzzleId);
 	} else {
@@ -163,6 +172,64 @@ export function setSavedGame(game: SavedGame): void {
 			localStorage.setItem(SAVED_GAME_KEY, JSON.stringify(storedGame));
 		}
 	}
+}
+
+function addToHistory(game: SavedGame): void {
+	let gameHistory = getGameHistory();
+	gameHistory.push(game);
+	gameHistory = sanitizeHistory(gameHistory);
+	localStorage.setItem('gameHistory', JSON.stringify(gameHistory));
+}
+
+/**
+ * Archive plays (dailies played after their own day) keep their in-progress state in
+ * their own slot so today's savedDaily is untouched. Finished ones go to the history
+ * flagged playedLate so the daily streak ignores them; abandoned unfinished ones are
+ * moved to the history too, which is where the archive resumes them from.
+ */
+function setSavedArchiveGame(game: SavedGame): void {
+	const { archive: _archive, ...plain } = game;
+	const solved = game.guesses
+		.map((g) => g.toLowerCase())
+		.includes(game.currentWord.toLowerCase());
+	const previous = getSavedArchiveGame();
+	if (previous && previous.puzzleId !== game.puzzleId) {
+		addToHistory({ ...previous, playedLate: true });
+		localStorage.removeItem(SAVED_ARCHIVE_KEY);
+	}
+	if (solved || game.guesses.length >= 6) {
+		addToHistory({ ...plain, solved, playedLate: true });
+		localStorage.removeItem(SAVED_ARCHIVE_KEY);
+	} else {
+		localStorage.setItem(
+			SAVED_ARCHIVE_KEY,
+			JSON.stringify({
+				...plain,
+				playedLate: true,
+				currentWord: encodeClue(game.currentWord)
+			})
+		);
+	}
+}
+
+export function getSavedArchiveGame(): SavedGame | null {
+	const raw = localStorage.getItem(SAVED_ARCHIVE_KEY);
+	if (!raw) return null;
+	try {
+		const stored = JSON.parse(raw);
+		return { ...stored, currentWord: decodeClue(stored.currentWord) };
+	} catch (e) {
+		console.error('Failed to parse saved archive game:', e);
+		return null;
+	}
+}
+
+/** Guesses so far for a past daily: the archive slot first, then the history. */
+export function getArchiveGuesses(puzzleId: number): string[] {
+	const slot = getSavedArchiveGame();
+	if (slot && slot.puzzleId === puzzleId) return slot.guesses;
+	const entry = getGameHistory().find((g) => g.puzzleType === 'daily' && g.puzzleId === puzzleId);
+	return entry?.guesses ?? [];
 }
 
 export function clearSavedGame(puzzleType: PuzzleType = 'extra'): void {

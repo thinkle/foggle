@@ -11,6 +11,9 @@
 	import type { Game } from '$lib/types';
 	import { gameManager } from '$lib/gameManager.svelte';
 	import { getWordIdentifier } from '$lib/encoder';
+	import { getArchiveGuesses } from '$lib/gameInProgress';
+	import { getDayIndex, getDateForDayIndex } from '../wordlists/magicNumber';
+	import { getDailyWord } from '$lib/words';
 
 	let theGame: Game = $state({
 		id: 9999999,
@@ -19,6 +22,16 @@
 	});
 
 	let { id: puzzleId, word: theWord, type: mode } = $derived(theGame);
+	let isArchive = $derived(!!theGame.archive);
+	let archiveDate = $derived(
+		isArchive
+			? getDateForDayIndex(puzzleId).toLocaleDateString('en-US', {
+					month: 'short',
+					day: 'numeric',
+					year: 'numeric'
+				})
+			: ''
+	);
 
 	let guesses: string[] = $state([]);
 	let nextGuess: string = $state('');
@@ -63,10 +76,31 @@
 			}
 		}
 
+		const archiveParam = new URL(window.location.href).searchParams.get('d');
+		const archiveId = archiveParam === null ? NaN : Number(archiveParam);
+		if (Number.isInteger(archiveId) && archiveId >= 0 && archiveId < getDayIndex()) {
+			gameAndGuesses = {
+				id: archiveId,
+				type: 'daily',
+				word: getDailyWord(getDateForDayIndex(archiveId)),
+				guesses: getArchiveGuesses(archiveId),
+				archive: true
+			};
+		}
+
 		guesses = gameAndGuesses.guesses;
 		theGame = gameAndGuesses;
 		initialized = true;
 	});
+
+	function backToToday() {
+		gameManager.setMode('daily');
+		const g = gameManager.getDailyGame();
+		window.history.replaceState({}, '', '/');
+		theGame = g;
+		guesses = g.guesses;
+		editGuess('');
+	}
 
 	$effect(() => {
 		if (initialized) {
@@ -74,7 +108,8 @@
 				currentWord: theWord,
 				guesses: guesses,
 				puzzleType: mode,
-				puzzleId: puzzleId
+				puzzleId: puzzleId,
+				archive: isArchive
 			});
 		}
 	});
@@ -221,7 +256,11 @@
 <main style={backgroundAdjustments}>
 	<div class="top">
 		<span class="mode">
-			{#if mode === 'daily'}
+			{#if isArchive}
+				<button id="daily-toggle" class="daily" onclick={backToToday}>
+					{new Date().toLocaleDateString('en-US', { month: 'numeric', day: '2-digit' })}
+				</button>
+			{:else if mode === 'daily'}
 				<button
 					id="daily-toggle"
 					class="daily"
@@ -250,7 +289,13 @@
 					∞
 				</button>
 			{/if}
-			{#if mode === 'daily'}
+			{#if isArchive}
+				<label for="daily-toggle">Daily #{puzzleId + 1} · {archiveDate}, archive</label>
+				<br />
+				<button class="detail back-today" onclick={backToToday}
+					>Back to today's daily</button
+				>
+			{:else if mode === 'daily'}
 				<label for="daily-toggle">Daily Puzzle</label>
 				<b>#{puzzleId + 1}</b>
 			{:else if mode === 'extra'}
@@ -297,6 +342,28 @@
 				<span class="hard-mode-check" aria-hidden="true"></span>
 				Hard mode
 			</label>
+			<a
+				class="tutorial-button archive-button"
+				href="/archive"
+				aria-label="Archive"
+				data-tooltip="Archive"
+				title="Archive"
+			>
+				<svg
+					viewBox="0 0 24 24"
+					width="1.4rem"
+					height="1.4rem"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<rect x="3" y="5" width="18" height="16" rx="2" />
+					<path d="M3 10h18M8 3v4M16 3v4" />
+				</svg>
+			</a>
 			<button
 				class="tutorial-button"
 				onclick={() => (showTutorial = true)}
@@ -326,6 +393,8 @@
 				{hardModeWin}
 				{mode}
 				{puzzleId}
+				archive={isArchive}
+				onBackToToday={backToToday}
 				onPlayAgain={() => {
 					gameManager.setMode('extra');
 					const gameAndGuesses = gameManager.getNewExtraGame();
@@ -488,6 +557,16 @@
 		text-decoration: none;
 		width: 3rem;
 		height: 3rem;
+	}
+	.archive-button {
+		display: inline-grid;
+		place-content: center;
+		font-size: 1rem;
+		color: white;
+	}
+	.back-today {
+		font-size: 0.7em;
+		padding: 0;
 	}
 	.tutorial-button:hover {
 		background: #222;
