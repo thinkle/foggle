@@ -2,6 +2,7 @@
 	import { getWordIdentifier } from './encoder';
 	import { getGameHistory, type GameResult, type SavedGame } from './gameInProgress';
 	import { getPuzzleIdFromWord } from './words';
+	import { computeDailyStreak, onTimeHistory } from './streak';
 
 	let { theWord, victorious, mode } = $props();
 	let completeHistory = $derived(theWord ? getGameHistory() : []);
@@ -19,7 +20,7 @@
 	});
 
 	let modeHistory = $derived.by(() => {
-		let hist = completeHistory.filter((g) => g.puzzleType === mode);
+		let hist = onTimeHistory(completeHistory, mode);
 		if (victorious && currentGame) {
 			const last = hist[hist.length - 1];
 			if (!last || last.puzzleId !== currentGame.puzzleId) {
@@ -30,6 +31,7 @@
 	});
 
 	let streak = $derived.by(() => {
+		if (mode === 'daily') return computeDailyStreak(modeHistory);
 		// We're moving backwards through games here...
 		const streak: SavedGame[] = [];
 		let lastId = modeHistory[0]?.puzzleId;

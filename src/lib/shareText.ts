@@ -141,3 +141,18 @@ function makeEmojiString(feedback: FEEDBACK[]) {
 	}
 	return emojiArray.join('');
 }
+
+/** First line of the share message. Archive plays name the puzzle and say so. */
+export function buildShareTitle(opts: {
+	mode: 'daily' | 'extra';
+	dayIndex?: number;
+	identifier?: string;
+	victory: boolean;
+	hardModeWin?: boolean;
+	archive?: boolean;
+}): string {
+	const mark = `${opts.victory ? '✅' : '❌'}${opts.victory && opts.hardModeWin ? '*' : ''}`;
+	if (opts.mode === 'extra') return `Foggle ∞ #${opts.identifier} ${mark}\n`;
+	const n = (opts.dayIndex ?? 0) + 1;
+	return `Foggle #${n}${opts.archive ? ' (archive)' : ''} ${mark}\n`;
+}

@@ -6,7 +6,7 @@
 	import { getPossibleWords } from './foggleBot';
 	import { computeFeedback } from './wordFeedback';
 	import { CORRECT_L, CORRECT_R, CORRECT_B, PRESENT, INCORRECT } from './types';
-	import { generateShareText } from './shareText.js';
+	import { buildShareTitle, generateShareText } from './shareText.js';
 
 	const {
 		theWord,
@@ -15,7 +15,8 @@
 		victory,
 		hardModeWin = false,
 		mode,
-		puzzleId
+		puzzleId,
+		archive = false
 	}: {
 		theWord: string;
 		guesses: string[];
@@ -24,6 +25,7 @@
 		hardModeWin?: boolean;
 		mode: PuzzleType;
 		puzzleId?: number;
+		archive?: boolean;
 	} = $props();
 	const baseUrl = 'https://www.fogglegame.com';
 	let shareUrl = baseUrl;
@@ -58,11 +60,11 @@
 	if (mode === 'daily') {
 		// Prefer the puzzle id from the saved game; fall back to today's index.
 		let dayIndex = typeof puzzleId === 'number' ? puzzleId : getDayIndex();
-		shareTitle = `Foggle #${dayIndex + 1} ${victory ? '✅' : '❌'}${victory && hardModeWin ? '*' : ''}\n`;
+		shareTitle = buildShareTitle({ mode, dayIndex, victory, hardModeWin, archive });
 	} else if (mode === 'extra') {
 		const identifier = getWordIdentifier(theWord);
 		shareUrl = `${baseUrl}/?p=${encodeURIComponent(identifier)}`;
-		shareTitle = `Foggle ∞ #${identifier} ${victory ? '✅' : '❌'}${victory && hardModeWin ? '*' : ''}\n`;
+		shareTitle = buildShareTitle({ mode, identifier, victory, hardModeWin });
 	}
 	shareText += generateShareText(guesses, theWord);
 
