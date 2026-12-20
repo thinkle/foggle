@@ -14,6 +14,8 @@
 	import { getArchiveGuesses } from '$lib/gameInProgress';
 	import { getDayIndex, getDateForDayIndex } from '../wordlists/magicNumber';
 	import { getDailyWord } from '$lib/words';
+	import { CLUE_LABELS_KEY, describeGuess, summarizeClues } from '$lib/a11y';
+	import { tick } from 'svelte';
 
 	let theGame: Game = $state({
 		id: 9999999,
@@ -48,6 +50,11 @@
 	let copiedShareLink = $state(false);
 	let copiedShareLinkTimeout: number | null = null;
 	const HARD_MODE_KEY = 'hardMode';
+	// Accessible mode: clue symbols on tiles and keys, plus a text box for typing
+	// guesses (screen readers swallow letter keys outside of a text field).
+	let accessibleMode = $state(false);
+	// Spoken by the polite live region below.
+	let announcement = $state('');
 	const baseUrl = 'https://www.fogglegame.com';
 	// feedback object
 	let feedback = $derived(computeFeedback(guesses, theWord));
@@ -56,6 +63,7 @@
 
 	onMount(() => {
 		hardMode = localStorage.getItem(HARD_MODE_KEY) === 'true';
+		accessibleMode = localStorage.getItem(CLUE_LABELS_KEY) === 'true';
 		if (localStorage.getItem('seenTutorial')) {
 			showTutorial = false;
 		}
@@ -193,6 +201,26 @@
 		}
 	});
 
+	$effect(() => {
+		document.documentElement.classList.toggle('clue-labels', accessibleMode);
+	});
+
+	function setAccessibleMode(enabled: boolean) {
+		accessibleMode = enabled;
+		localStorage.setItem(CLUE_LABELS_KEY, String(enabled));
+	}
+
+	/** Say something through the live region, even if it's the same as last time. */
+	async function announce(message: string) {
+		announcement = '';
+		await tick();
+		announcement = message;
+	}
+
+	let clueSummary = $derived(
+		summarizeClues(guesses, feedback.guessFeedback, letterFeedback, minWordLength)
+	);
+
 	function clearGuessFeedback() {
 		isInvalid = false;
 		guessConflicts = null;
@@ -214,20 +242,48 @@
 		clearGuessFeedback();
 		if (!isValid(nextGuess)) {
 			isInvalid = true;
+			announce(nextGuess ? `${nextGuess} is not in the word list.` : 'Type a word first.');
 			return;
 		}
 		if (hardMode) {
 			guessConflicts = getGuessConflicts(nextGuess, guesses, feedback.guessFeedback);
 			if (guessConflicts) return;
 		}
-		guesses = [...guesses, nextGuess];
+		const guess = nextGuess;
+		guesses = [...guesses, guess];
 		editGuess('');
+		const n = guesses.length;
+		let message = `Guess ${n} of 6: ${describeGuess(guess, feedback.guessFeedback[n - 1])}`;
+		if (isRight) {
+			message += ` Solved in ${n} ${n === 1 ? 'guess' : 'guesses'}! The fog has lifted.`;
+		} else if (n >= 6) {
+			message += ` Out of guesses. The word was ${theWord}.`;
+		} else {
+			message += ` ${6 - n} ${6 - n === 1 ? 'guess' : 'guesses'} left.`;
+		}
+		announce(message);
 	}
+
+	// Whether focus last moved by mouse/touch (vs. Tab), for the Enter key below.
+	let focusedByPointer = true;
 
 	// Handle keydown events
 	function handleKeydown(event: KeyboardEvent) {
 		if (showTutorial || isRight || guesses.length >= 6) return;
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		const target = event.target as HTMLElement | null;
+		// Text fields (the accessible-mode guess box) handle their own typing.
+		if (target?.closest('input:not([type=checkbox]), textarea, select, [contenteditable]')) {
+			return;
+		}
 		const key = event.key.toLowerCase();
+		if (key === 'tab') focusedByPointer = false;
+		// A control reached with the keyboard (Tab) should do its own thing on
+		// Enter, so keyboard users can press the on-screen keys and buttons. A
+		// control that was merely clicked keeps the old behavior: Enter submits.
+		if (key === 'enter' && target?.closest('button, a') && !focusedByPointer) {
+			return;
+		}
 
 		if (/^[a-z]$/.test(key)) {
 			// If the key is a letter, add it to the guess
@@ -247,23 +303,42 @@
 
 {#if showTutorial}
 	<Tutorial
+		{accessibleMode}
+		onAccessibleModeChange={setAccessibleMode}
 		onClose={() => {
 			showTutorial = false;
 			localStorage.setItem('seenTutorial', 'true');
 		}}
 	/>
 {:else}{/if}
-<main style={backgroundAdjustments}>
+<main style={backgroundAdjustments} inert={showTutorial}>
+	<!-- Invisible until reached with Tab, so screen reader and keyboard users
+	     find it first without changing the layout for anyone else. -->
+	<button
+		class="a11y-toggle"
+		aria-pressed={accessibleMode}
+		onclick={() => setAccessibleMode(!accessibleMode)}
+	>
+		Accessible mode: {accessibleMode ? 'on' : 'off'}
+		<span class="a11y-toggle-detail">(clue symbols and a text box for guesses)</span>
+	</button>
+	<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 	<div class="top">
 		<span class="mode">
 			{#if isArchive}
-				<button id="daily-toggle" class="daily" onclick={backToToday}>
+				<button
+					id="daily-toggle"
+					class="daily"
+					onclick={backToToday}
+					aria-label="Back to today's daily puzzle"
+				>
 					{new Date().toLocaleDateString('en-US', { month: 'numeric', day: '2-digit' })}
 				</button>
 			{:else if mode === 'daily'}
 				<button
 					id="daily-toggle"
 					class="daily"
+					aria-label="Daily puzzle. Switch to unlimited mode"
 					onclick={() => {
 						gameManager.setMode('extra');
 						const g = gameManager.getNewExtraGame();
@@ -278,6 +353,7 @@
 				<button
 					id="daily-toggle"
 					class="infinite"
+					aria-label="Unlimited mode. Switch to the daily puzzle"
 					onclick={() => {
 						gameManager.setMode('daily');
 						const g = gameManager.getDailyGame();
@@ -316,7 +392,11 @@
 			{/if}
 		</span>
 		<div class="title-box">
-			<h1 style:--title-filter={titleFilter}>Fo<span class="g">g</span>gle</h1>
+			<h1 style:--title-filter={titleFilter}>
+				<span class="sr-only">Foggle</span><span aria-hidden="true"
+					>Fo<span class="g">g</span>gle</span
+				>
+			</h1>
 			{#if offerNewGameAvailable && mode !== 'daily'}
 				<button
 					class="cta"
@@ -367,6 +447,7 @@
 			<button
 				class="tutorial-button"
 				onclick={() => (showTutorial = true)}
+				aria-label="How to play"
 				data-tooltip="Show Tutorial">?</button
 			>
 		</div>
@@ -375,8 +456,44 @@
 	{#key theWord}
 		<GuessArea {theWord} {guesses} {isInvalid} {isRight} {nextGuess} {feedback} {guessConflicts}
 		></GuessArea>
+		{#if clueSummary.length && !isRight}
+			<section class="sr-only" aria-label="Clues so far">
+				<h2>Clues so far</h2>
+				<ul>
+					{#each clueSummary as line}<li>{line}</li>{/each}
+				</ul>
+			</section>
+		{/if}
 		<!-- Input -->
 		{#if !isRight && guesses.length < 6}
+			{#if accessibleMode}
+				<form
+					class="a11y-entry"
+					onsubmit={(event) => {
+						event.preventDefault();
+						submitGuess();
+					}}
+				>
+					<label for="a11y-guess">Type a guess</label>
+					<input
+						id="a11y-guess"
+						type="text"
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						enterkeyhint="go"
+						value={nextGuess}
+						oninput={(event) => {
+							const clean = event.currentTarget.value
+								.toLowerCase()
+								.replace(/[^a-z]/g, '');
+							event.currentTarget.value = clean;
+							editGuess(clean);
+						}}
+					/>
+					<button type="submit">Guess</button>
+				</form>
+			{/if}
 			<Keyboard
 				{letterFeedback}
 				oninput={(ltr: string) => editGuess(nextGuess + ltr)}
@@ -407,9 +524,64 @@
 	{/key}
 </main>
 <!-- Global Keydown Listener -->
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown={handleKeydown} on:pointerdown={() => (focusedByPointer = true)} />
 
 <style>
+	.a11y-toggle {
+		position: absolute;
+		top: 0.25rem;
+		left: 50%;
+		z-index: 100;
+		transform: translate(-50%, -200%);
+		padding: 0.5rem 0.75rem;
+		border-radius: 0.5rem;
+		background: #111;
+		color: #fff;
+		font:
+			1rem system-ui,
+			sans-serif;
+		text-decoration: none;
+		text-shadow: none;
+		white-space: nowrap;
+	}
+	.a11y-toggle:focus-visible {
+		transform: translate(-50%, 0);
+		outline: 3px solid #ffb65f;
+	}
+	.a11y-toggle-detail {
+		font-size: 0.8em;
+	}
+	.a11y-entry {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font:
+			1rem system-ui,
+			sans-serif;
+		text-shadow: none;
+	}
+	.a11y-entry input {
+		font: inherit;
+		font-size: 1.1rem;
+		width: 10rem;
+		padding: 0.3rem 0.5rem;
+		border-radius: 0.4rem;
+		border: 2px solid #fff;
+	}
+	.a11y-entry button {
+		font: inherit;
+		padding: 0.3rem 0.8rem;
+		border-radius: 0.4rem;
+		background: var(--white);
+		color: #222;
+		text-decoration: none;
+	}
+	button:focus-visible,
+	a:focus-visible,
+	input:focus-visible {
+		outline: 3px solid #ffb65f;
+		outline-offset: 2px;
+	}
 	button {
 		font-family: 'Indoor Kid Web';
 		background: transparent;

@@ -10,6 +10,7 @@
 	import { CORRECT_L, CORRECT_R } from '$lib/types';
 	import { computeFeedback } from './wordFeedback.js';
 	import { getPossibleWords } from './foggleBot.js';
+	import { describeGuess } from './a11y';
 
 	let {
 		theWord,
@@ -154,18 +155,32 @@
 	class:right={justifyMode === 'right'}
 	style:--font-size="{sizeAdjust}rem"
 	style:--stretch={stretch}
+	role="group"
+	aria-label="Guesses"
 >
-	<div class="justify-buttons" class:visible={guesses.length}>
+	<div
+		class="justify-buttons"
+		class:visible={guesses.length}
+		role="group"
+		aria-label="Line up guesses"
+		aria-hidden={guesses.length ? undefined : 'true'}
+	>
 		<button
+			aria-pressed={justifyMode == 'left'}
+			aria-label="Left: line up guesses from the left"
+			tabindex={guesses.length ? undefined : -1}
 			class:active={justifyMode == 'left'}
 			onclick={() => {
 				justifyMode = 'left';
 				wasManuallyAligned = true;
 			}}
 		>
-			<span class="icon">←</span> Left
+			<span class="icon" aria-hidden="true">←</span> Left
 		</button>
 		<button
+			aria-pressed={justifyMode == 'center'}
+			aria-label="All guesses centered"
+			tabindex={guesses.length ? undefined : -1}
 			class:active={justifyMode == 'center'}
 			onclick={() => {
 				justifyMode = 'center';
@@ -175,6 +190,9 @@
 			All
 		</button>
 		<button
+			aria-pressed={justifyMode == 'right'}
+			aria-label="Right: line up guesses from the right"
+			tabindex={guesses.length ? undefined : -1}
 			class:active={justifyMode == 'right'}
 			onclick={() => {
 				justifyMode = 'right';
@@ -182,7 +200,7 @@
 			}}
 		>
 			Right
-			<span class="icon">→</span>
+			<span class="icon" aria-hidden="true">→</span>
 		</button>
 	</div>
 	{#each guesses as guess, i}
@@ -191,6 +209,7 @@
 			answer={theWord}
 			feedback={feedback.guessFeedback[i]}
 			clueMarks={guessConflicts?.tiles[i]}
+			label={`Guess ${i + 1}: ${describeGuess(guess, feedback.guessFeedback[i])}`}
 			align={justifyMode}
 			animate={i == guesses.length - 1 && justify !== 'alternate' && !wasManuallyAligned}
 		/>

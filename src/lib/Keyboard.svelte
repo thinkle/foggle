@@ -8,6 +8,7 @@
 		CORRECT_SPLIT,
 		type KEYBOARD_FEEDBACK
 	} from './types';
+	import { clueSymbol, describeKey } from './a11y';
 
 	let {
 		ondelete,
@@ -30,14 +31,14 @@
 	];
 </script>
 
-<div class="keyboard">
+<div class="keyboard" role="group" aria-label="Keyboard">
 	{#each theKeyboard as row}
 		<div class="row">
 			{#each row as key}
 				{#if key === 'ENT'}
-					<button onclick={onsubmit}>⏎ </button>
+					<button onclick={onsubmit} aria-label="Enter guess">⏎ </button>
 				{:else if key == 'DEL'}
-					<button onclick={ondelete}>⌫</button>
+					<button onclick={ondelete} aria-label="Delete letter">⌫</button>
 				{:else}
 					<button
 						class:just-typed={key.toLowerCase() == lastLetter}
@@ -47,7 +48,12 @@
 						class:correct-left-and-right={letterFeedback[key] === CORRECT_B}
 						class:correct-split={letterFeedback[key] == CORRECT_SPLIT}
 						class:incorrect={letterFeedback[key] === INCORRECT}
-						onclick={() => oninput(key.toLowerCase())}>{key}</button
+						aria-label={describeKey(key, letterFeedback[key])}
+						onclick={() => oninput(key.toLowerCase())}
+						>{key}{#if clueSymbol(letterFeedback[key])}<span
+								class="clue-symbol"
+								aria-hidden="true">{clueSymbol(letterFeedback[key])}</span
+							>{/if}</button
 					>
 				{/if}
 			{/each}
@@ -85,6 +91,26 @@
 		font-family: 'Indoor Kid Web';
 		font-stretch: 130%;
 		font-weight: 900;
+	}
+	.clue-symbol {
+		display: none;
+	}
+	:global(html.clue-labels) button {
+		position: relative;
+	}
+	:global(html.clue-labels) .clue-symbol {
+		display: block;
+		position: absolute;
+		top: 1px;
+		right: 3px;
+		font:
+			bold 0.75rem/1 system-ui,
+			sans-serif;
+		color: #000;
+		text-shadow:
+			0 0 2px #fff,
+			0 0 2px #fff;
+		pointer-events: none;
 	}
 	button.just-typed {
 		border-color: rgba(247, 126, 13, 0.852);

@@ -5,6 +5,10 @@
 
 	let { word, invalid, minWordLength, template, align } = $props();
 	let tooShort = $derived(word.length < minWordLength);
+	let srLabel = $derived(
+		`Current guess: ${word ? Array.from(word as string, (l) => l.toUpperCase()).join(' ') : 'empty'}. ` +
+			`At least ${minWordLength} ${minWordLength === 1 ? 'letter' : 'letters'}.`
+	);
 	// fill array with minWordLength spaces
 	// make last item the ellipsis character
 	// replace with content of word up to word length characters
@@ -46,6 +50,7 @@
 				feedback={undefined}
 				word={displayWord}
 				answer={''}
+				label={srLabel}
 				{align}
 			/>{/key}
 	{/key}

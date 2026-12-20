@@ -102,6 +102,7 @@
 				width="24"
 				height="24"
 				fill="currentColor"
+				aria-hidden="true"
 				xmlns="http://www.w3.org/2000/svg"
 			>
 				<!-- Magnifying glass path -->
@@ -113,7 +114,11 @@
 		</button>
 		{#if showAnalysis}
 			<dialog bind:this={analysisDialog} onclose={() => (showAnalysis = false)}>
-				<button class="close" onclick={() => (showAnalysis = false)}>&times;</button>
+				<button
+					class="close"
+					onclick={() => (showAnalysis = false)}
+					aria-label="Close analysis">&times;</button
+				>
 				<Analysis {guesses} {theWord} {feedback} />
 			</dialog>
 		{/if}
@@ -155,7 +160,10 @@
 			<p>
 				The <em>fog</em> has <em>lifted</em>!{#if hardModeWin}<span
 						class="hard-asterisk"
-						title="Won in hard mode">*</span
+						title="Won in hard mode"
+						><span aria-hidden="true">*</span><span class="sr-only"
+							>(won in hard mode)</span
+						></span
 					>{/if}
 				<br /><span class="big"
 					>{'{'}{guesses.length == 1 ? 'Bingo!' : expression}{'}'}</span
@@ -193,6 +201,7 @@
 				<br />
 				The word was
 				<br /><Word
+					label={theWord}
 					word={theWord}
 					answer={theWord}
 					feedback={feedback.letterKnowledge as FEEDBACK[]}

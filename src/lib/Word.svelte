@@ -2,7 +2,8 @@
 	import { CORRECT_L, CORRECT_R, CORRECT_B, PRESENT, INCORRECT } from './types';
 	import ClueBorder from './ClueBorder.svelte';
 	import type { ClueMark } from './hardMode';
-	import type { FEEDBACK } from './types';
+	import type { FEEDBACK, LetterInfo } from './types';
+	import { clueSymbol, describeGuess } from './a11y';
 
 	const NOANSWER = '';
 	let {
@@ -11,15 +12,28 @@
 		feedback,
 		align = 'center',
 		animate = false,
-		clueMarks = undefined
+		clueMarks = undefined,
+		label = undefined
 	}: {
-		word: string;
-		answer: string;
-		feedback: FEEDBACK[] | undefined;
+		word: string | string[];
+		answer: string | null;
+		feedback?: (FEEDBACK | LetterInfo)[];
 		align?: 'left' | 'right' | 'center';
 		animate?: boolean;
 		clueMarks?: ClueMark[][];
+		/** What screen readers hear instead of the tiles. */
+		label?: string;
 	} = $props();
+
+	// Screen readers get the word in reading order with each clue spelled out;
+	// the tiles themselves are hidden from them, since right-aligned rows hold
+	// their letters in reverse order.
+	let srText = $derived(
+		label ??
+			(feedback
+				? describeGuess(Array.from(word).join(''), feedback)
+				: Array.from(word).join(''))
+	);
 
 	// For RTL, reverse the array for correct wrapping
 	let letters = $derived(align === 'right' ? Array.from(word).reverse() : Array.from(word));
@@ -32,11 +46,13 @@
 	class:no-feedback={!hasFeedback}
 	{...align === 'right' ? { dir: 'rtl' } : {}}
 >
+	<span class="sr-only" dir="ltr">{srText}</span>
 	{#each letters as letter, i (align === 'right' ? word.length - 1 - i : i)}
 		{@const origIndex = align === 'right' ? word.length - 1 - i : i}
 		{@const letterNum = align === 'right' ? letters.length - i : i + 1}
 		<div
 			class="letter"
+			aria-hidden="true"
 			class:no-anim={!animate}
 			class:conflicting={!!clueMarks?.[origIndex]?.length}
 			style="--letter-num: {letterNum}"
@@ -47,6 +63,9 @@
 			class:incorrect={feedback && feedback[origIndex] === INCORRECT}
 		>
 			{letter}
+			{#if feedback && clueSymbol(feedback[origIndex])}
+				<span class="clue-symbol">{clueSymbol(feedback[origIndex])}</span>
+			{/if}
 			{#each clueMarks?.[origIndex] ?? [] as mark}
 				<ClueBorder {mark} />
 			{/each}
@@ -117,6 +136,43 @@
 
 	.letter.conflicting {
 		position: relative;
+	}
+
+	/* Clue-labels mode (off by default): a small symbol on each tile so the
+	   clues don't depend on telling green, orange and gray apart. */
+	.clue-symbol {
+		display: none;
+	}
+	:global(html.clue-labels) .letter {
+		position: relative;
+	}
+	:global(html.clue-labels) .wordrow:not(.no-feedback) .letter {
+		margin-bottom: 11px;
+	}
+	:global(html.clue-labels) .clue-symbol {
+		display: grid;
+		place-content: center;
+		position: absolute;
+		/* Hangs just below the tile, centered, so it doesn't cover the letter
+		   and isn't clipped at the sides of the guess list. */
+		top: calc(100% - 4px);
+		left: 50%;
+		transform: translateX(-50%);
+		min-width: 1.25em;
+		height: 1.25em;
+		box-sizing: border-box;
+		padding: 0 0.15em;
+		border-radius: 0.65em;
+		background: #111;
+		border: 1px solid #fff;
+		color: #fff;
+		font:
+			bold max(0.5em, 11px) / 1 system-ui,
+			sans-serif;
+		text-shadow: none;
+		direction: ltr;
+		pointer-events: none;
+		z-index: 1;
 	}
 
 	/* Feedback Styles */

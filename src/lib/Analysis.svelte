@@ -33,6 +33,7 @@
 	<SpeechBubble position="right">
 		The word was:
 		<Word
+			label={theWord}
 			word={theWord}
 			answer={theWord}
 			feedback={Array.from(theWord).map((l) => CORRECT_B)}
