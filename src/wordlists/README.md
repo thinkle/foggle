@@ -46,6 +46,9 @@ There are three tiers, from strictest to loosest:
 | Curse words, some slurs | `offensive` | No | No | Yes | *asshole*, *fuck*, *shit* |
 | Uncomfortable | `sensitive` | No | Yes | Yes | *penis*, *sphincter*, *noose*, *ass*, *bitch* |
 
+- **Abbreviations aren't guesses.** *bldg*, *mkt*, *tbsp*, *approx* and the
+  like were taken out of `allTheWords.txt`; a test fails if a vowel-less
+  non-word comes back. Don't `add-valid` abbreviations.
 - **Guesses are liberal.** If someone wants to type *asshole*, fine. The
   worst slurs are `blocked`; they're taken out of `allTheWords.txt`,
   `add-valid` refuses them, and a test fails if one comes back.
