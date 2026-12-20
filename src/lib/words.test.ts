@@ -88,3 +88,29 @@ describe('sensitive words', () => {
 		expect(sensitive.filter((w) => answers.has(w))).toEqual([]);
 	});
 });
+
+describe('guess list has no abbreviations', () => {
+	it('only allows known real words with no vowels (not even y)', async () => {
+		const { default: allTheWords } = await import('../wordlists/allTheWords.txt?raw');
+		// Real words with no a/e/i/o/u/y. Anything else vowel-less is almost
+		// certainly an abbreviation (bldg, mkt, tbsp...) and shouldn't be a guess.
+		const allowed = new Set([
+			'brr',
+			'crwth',
+			'cwm',
+			'cwms',
+			'hmm',
+			'nth',
+			'psst',
+			'pwn',
+			'pwns',
+			'sh',
+			'shh',
+			'twp'
+		]);
+		const vowelless = allTheWords
+			.split(/\n/g)
+			.filter((w: string) => w && !/[aeiouy]/i.test(w) && !allowed.has(w));
+		expect(vowelless).toEqual([]);
+	});
+});
