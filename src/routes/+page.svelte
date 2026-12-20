@@ -14,6 +14,8 @@
 	import { getArchiveGuesses } from '$lib/gameInProgress';
 	import { getDayIndex, getDateForDayIndex } from '../wordlists/magicNumber';
 	import { getDailyWord } from '$lib/words';
+	import { CLUE_LABELS_KEY, describeGuess, summarizeClues } from '$lib/a11y';
+	import { tick } from 'svelte';
 
 	let theGame: Game = $state({
 		id: 9999999,
@@ -48,6 +50,11 @@
 	let copiedShareLink = $state(false);
 	let copiedShareLinkTimeout: number | null = null;
 	const HARD_MODE_KEY = 'hardMode';
+	// Accessible mode: clue symbols on tiles and keys, plus a text box for typing
+	// guesses (screen readers swallow letter keys outside of a text field).
+	let accessibleMode = $state(false);
+	// Spoken by the polite live region below.
+	let announcement = $state('');
 	const baseUrl = 'https://www.fogglegame.com';
 	// feedback object
 	let feedback = $derived(computeFeedback(guesses, theWord));
@@ -56,6 +63,7 @@
 
 	onMount(() => {
 		hardMode = localStorage.getItem(HARD_MODE_KEY) === 'true';
+		accessibleMode = localStorage.getItem(CLUE_LABELS_KEY) === 'true';
 		if (localStorage.getItem('seenTutorial')) {
 			showTutorial = false;
 		}
@@ -193,6 +201,34 @@
 		}
 	});
 
+	$effect(() => {
+		document.documentElement.classList.toggle('clue-labels', accessibleMode);
+	});
+
+	function setAccessibleMode(enabled: boolean) {
+		accessibleMode = enabled;
+		localStorage.setItem(CLUE_LABELS_KEY, String(enabled));
+	}
+
+	/** Say something through the live region, even if it's the same as last time. */
+	let announcementTimeout: number | null = null;
+	async function announce(message: string) {
+		announcement = '';
+		await tick();
+		announcement = message;
+		// Clear it once it's been spoken, so someone reading through the page
+		// doesn't hear the same guess again here and on its row.
+		if (announcementTimeout) clearTimeout(announcementTimeout);
+		announcementTimeout = window.setTimeout(() => {
+			announcement = '';
+			announcementTimeout = null;
+		}, 8000);
+	}
+
+	let clueSummary = $derived(
+		summarizeClues(guesses, feedback.guessFeedback, letterFeedback, minWordLength)
+	);
+
 	function clearGuessFeedback() {
 		isInvalid = false;
 		guessConflicts = null;
@@ -214,20 +250,48 @@
 		clearGuessFeedback();
 		if (!isValid(nextGuess)) {
 			isInvalid = true;
+			announce(nextGuess ? `${nextGuess} is not in the word list.` : 'Type a word first.');
 			return;
 		}
 		if (hardMode) {
 			guessConflicts = getGuessConflicts(nextGuess, guesses, feedback.guessFeedback);
 			if (guessConflicts) return;
 		}
-		guesses = [...guesses, nextGuess];
+		const guess = nextGuess;
+		guesses = [...guesses, guess];
 		editGuess('');
+		const n = guesses.length;
+		let message = `Guess ${n} of 6: ${describeGuess(guess, feedback.guessFeedback[n - 1])}`;
+		if (isRight) {
+			message += ` Solved in ${n} ${n === 1 ? 'guess' : 'guesses'}! The fog has lifted.`;
+		} else if (n >= 6) {
+			message += ` Out of guesses. The word was ${theWord}.`;
+		} else {
+			message += ` ${6 - n} ${6 - n === 1 ? 'guess' : 'guesses'} left.`;
+		}
+		announce(message);
 	}
+
+	// Whether focus last moved by mouse/touch (vs. Tab), for the Enter key below.
+	let focusedByPointer = true;
 
 	// Handle keydown events
 	function handleKeydown(event: KeyboardEvent) {
 		if (showTutorial || isRight || guesses.length >= 6) return;
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		const target = event.target as HTMLElement | null;
+		// Text fields (the accessible-mode guess box) handle their own typing.
+		if (target?.closest('input:not([type=checkbox]), textarea, select, [contenteditable]')) {
+			return;
+		}
 		const key = event.key.toLowerCase();
+		if (key === 'tab') focusedByPointer = false;
+		// A control reached with the keyboard (Tab) should do its own thing on
+		// Enter, so keyboard users can press the on-screen keys and buttons. A
+		// control that was merely clicked keeps the old behavior: Enter submits.
+		if (key === 'enter' && target?.closest('button, a') && !focusedByPointer) {
+			return;
+		}
 
 		if (/^[a-z]$/.test(key)) {
 			// If the key is a letter, add it to the guess
@@ -247,23 +311,32 @@
 
 {#if showTutorial}
 	<Tutorial
+		{accessibleMode}
+		onAccessibleModeChange={setAccessibleMode}
 		onClose={() => {
 			showTutorial = false;
 			localStorage.setItem('seenTutorial', 'true');
 		}}
 	/>
 {:else}{/if}
-<main style={backgroundAdjustments}>
+<main style={backgroundAdjustments} inert={showTutorial}>
+	<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 	<div class="top">
 		<span class="mode">
 			{#if isArchive}
-				<button id="daily-toggle" class="daily" onclick={backToToday}>
+				<button
+					id="daily-toggle"
+					class="daily"
+					onclick={backToToday}
+					aria-label="Back to today's daily puzzle"
+				>
 					{new Date().toLocaleDateString('en-US', { month: 'numeric', day: '2-digit' })}
 				</button>
 			{:else if mode === 'daily'}
 				<button
 					id="daily-toggle"
 					class="daily"
+					aria-label="Daily puzzle. Switch to unlimited mode"
 					onclick={() => {
 						gameManager.setMode('extra');
 						const g = gameManager.getNewExtraGame();
@@ -278,6 +351,7 @@
 				<button
 					id="daily-toggle"
 					class="infinite"
+					aria-label="Unlimited mode. Switch to the daily puzzle"
 					onclick={() => {
 						gameManager.setMode('daily');
 						const g = gameManager.getDailyGame();
@@ -316,7 +390,11 @@
 			{/if}
 		</span>
 		<div class="title-box">
-			<h1 style:--title-filter={titleFilter}>Fo<span class="g">g</span>gle</h1>
+			<h1 style:--title-filter={titleFilter}>
+				<span class="sr-only">Foggle</span><span aria-hidden="true"
+					>Fo<span class="g">g</span>gle</span
+				>
+			</h1>
 			{#if offerNewGameAvailable && mode !== 'daily'}
 				<button
 					class="cta"
@@ -342,41 +420,106 @@
 				<span class="hard-mode-check" aria-hidden="true"></span>
 				Hard mode
 			</label>
-			<a
-				class="tutorial-button archive-button"
-				href="/archive"
-				aria-label="Archive"
-				data-tooltip="Archive"
-				title="Archive"
-			>
-				<svg
-					viewBox="0 0 24 24"
-					width="1.4rem"
-					height="1.4rem"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
+			<span class="header-icons">
+				<a
+					class="tutorial-button archive-button"
+					href="/archive"
+					aria-label="Archive"
+					data-tooltip="Archive"
+					title="Archive"
 				>
-					<rect x="3" y="5" width="18" height="16" rx="2" />
-					<path d="M3 10h18M8 3v4M16 3v4" />
-				</svg>
-			</a>
-			<button
-				class="tutorial-button"
-				onclick={() => (showTutorial = true)}
-				data-tooltip="Show Tutorial">?</button
-			>
+					<svg
+						viewBox="0 0 24 24"
+						width="1.4rem"
+						height="1.4rem"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<rect x="3" y="5" width="18" height="16" rx="2" />
+						<path d="M3 10h18M8 3v4M16 3v4" />
+					</svg>
+				</a>
+				<button
+					class="tutorial-button archive-button a11y-button"
+					class:on={accessibleMode}
+					aria-pressed={accessibleMode}
+					onclick={() => setAccessibleMode(!accessibleMode)}
+					aria-label="Accessible mode: clue symbols and a text box for guesses"
+					title={accessibleMode ? 'Accessible mode: on' : 'Accessible mode: off'}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="1.5rem"
+						height="1.5rem"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="4" r="1.6" fill="currentColor" stroke="none" />
+						<path
+							d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v5M12 14.5l-3 6.5M12 14.5l3 6.5"
+						/>
+					</svg>
+				</button>
+				<button
+					class="tutorial-button"
+					onclick={() => (showTutorial = true)}
+					aria-label="How to play"
+					data-tooltip="Show Tutorial">?</button
+				>
+			</span>
 		</div>
 	</div>
 
 	{#key theWord}
 		<GuessArea {theWord} {guesses} {isInvalid} {isRight} {nextGuess} {feedback} {guessConflicts}
 		></GuessArea>
+		{#if clueSummary.length && !isRight}
+			<section class="sr-only" aria-label="Clues so far">
+				<h2>Clues so far</h2>
+				<ul>
+					{#each clueSummary as line}<li>{line}</li>{/each}
+				</ul>
+			</section>
+		{/if}
 		<!-- Input -->
 		{#if !isRight && guesses.length < 6}
+			{#if accessibleMode}
+				<form
+					class="a11y-entry"
+					onsubmit={(event) => {
+						event.preventDefault();
+						submitGuess();
+					}}
+				>
+					<label for="a11y-guess" class="sr-only">Type a guess</label>
+					<input
+						id="a11y-guess"
+						placeholder="type a guess"
+						type="text"
+						autocomplete="off"
+						autocapitalize="off"
+						spellcheck="false"
+						enterkeyhint="go"
+						value={nextGuess}
+						oninput={(event) => {
+							const clean = event.currentTarget.value
+								.toLowerCase()
+								.replace(/[^a-z]/g, '');
+							event.currentTarget.value = clean;
+							editGuess(clean);
+						}}
+					/>
+					<button type="submit">Guess</button>
+				</form>
+			{/if}
 			<Keyboard
 				{letterFeedback}
 				oninput={(ltr: string) => editGuess(nextGuess + ltr)}
@@ -407,9 +550,63 @@
 	{/key}
 </main>
 <!-- Global Keydown Listener -->
-<svelte:window on:keydown={handleKeydown} />
+<svelte:window on:keydown={handleKeydown} on:pointerdown={() => (focusedByPointer = true)} />
 
 <style>
+	.a11y-button.on svg {
+		box-sizing: content-box;
+		padding: 0.2rem;
+		border-radius: 50%;
+		background: var(--white);
+		color: #224;
+	}
+	.header-icons {
+		display: flex;
+		flex-wrap: nowrap;
+	}
+	.a11y-entry {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-family: 'Indoor Kid Web';
+		font-size: 1.1rem;
+	}
+	.a11y-entry input {
+		font-family: 'Indoor Kid Web';
+		font-size: 1.4rem;
+		font-weight: bold;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		width: min(14rem, 60vw);
+		padding: 0.15rem 0.6rem;
+		border-radius: 8px;
+		border: 3px solid #222a;
+		background: var(--white);
+		color: #224;
+	}
+	.a11y-entry input::placeholder {
+		font-size: 0.8em;
+		color: #6c757d;
+	}
+	.a11y-entry button,
+	.a11y-entry button:hover {
+		font-size: 1.1rem;
+		padding: 0.4rem 0.9rem;
+		border-radius: 0.5rem;
+		background: var(--white);
+		color: #222;
+		text-decoration: none;
+		text-shadow: none;
+	}
+	.a11y-entry button:hover {
+		filter: drop-shadow(2px 2px 2px rgba(0, 0, 0, 0.5));
+	}
+	button:focus-visible,
+	a:focus-visible,
+	input:focus-visible {
+		outline: 3px solid #ffb65f;
+		outline-offset: 2px;
+	}
 	button {
 		font-family: 'Indoor Kid Web';
 		background: transparent;
@@ -555,7 +752,9 @@
 		text-shadow: 2px 2px 3px rgba(10, 50, 26, 0.467);
 		z-index: 99;
 		text-decoration: none;
-		width: 3rem;
+		/* Narrower on small phones so all three icons fit on one row (they keep
+		   their full height, so the tap targets stay tall). */
+		width: min(3rem, 9vw);
 		height: 3rem;
 	}
 	.archive-button {

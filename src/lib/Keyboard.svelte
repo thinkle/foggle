@@ -8,6 +8,7 @@
 		CORRECT_SPLIT,
 		type KEYBOARD_FEEDBACK
 	} from './types';
+	import { clueSymbol, describeKey } from './a11y';
 
 	let {
 		ondelete,
@@ -30,14 +31,14 @@
 	];
 </script>
 
-<div class="keyboard">
+<div class="keyboard" role="group" aria-label="Keyboard">
 	{#each theKeyboard as row}
 		<div class="row">
 			{#each row as key}
 				{#if key === 'ENT'}
-					<button onclick={onsubmit}>⏎ </button>
+					<button onclick={onsubmit} aria-label="Enter guess">⏎ </button>
 				{:else if key == 'DEL'}
-					<button onclick={ondelete}>⌫</button>
+					<button onclick={ondelete} aria-label="Delete letter">⌫</button>
 				{:else}
 					<button
 						class:just-typed={key.toLowerCase() == lastLetter}
@@ -47,7 +48,12 @@
 						class:correct-left-and-right={letterFeedback[key] === CORRECT_B}
 						class:correct-split={letterFeedback[key] == CORRECT_SPLIT}
 						class:incorrect={letterFeedback[key] === INCORRECT}
-						onclick={() => oninput(key.toLowerCase())}>{key}</button
+						aria-label={describeKey(key, letterFeedback[key])}
+						onclick={() => oninput(key.toLowerCase())}
+						>{key}{#if clueSymbol(letterFeedback[key])}<span
+								class="clue-symbol"
+								aria-hidden="true">{clueSymbol(letterFeedback[key])}</span
+							>{/if}</button
 					>
 				{/if}
 			{/each}
@@ -85,6 +91,34 @@
 		font-family: 'Indoor Kid Web';
 		font-stretch: 130%;
 		font-weight: 900;
+	}
+	.clue-symbol {
+		display: none;
+	}
+	:global(html.clue-labels) button {
+		position: relative;
+	}
+	:global(html.clue-labels) .clue-symbol {
+		/* Same black circle as on the tiles, tucked into the key's corner. */
+		display: grid;
+		place-content: center;
+		position: absolute;
+		top: -5px;
+		right: -5px;
+		min-width: 16px;
+		height: 16px;
+		box-sizing: border-box;
+		padding: 0 2px;
+		border-radius: 8px;
+		background: #111;
+		border: 1px solid #fff;
+		color: #fff;
+		font:
+			bold 11px/1 system-ui,
+			sans-serif;
+		text-shadow: none;
+		pointer-events: none;
+		z-index: 1;
 	}
 	button.just-typed {
 		border-color: rgba(247, 126, 13, 0.852);

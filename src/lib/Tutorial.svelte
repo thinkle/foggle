@@ -4,7 +4,23 @@
 	import { getGuessConflicts } from './hardMode';
 	import { computeFeedback } from './wordFeedback';
 
-	let { onClose = () => {} } = $props(); // Callback for when the tutorial is closed
+	import { onMount } from 'svelte';
+
+	let {
+		onClose = () => {}, // Callback for when the tutorial is closed
+		accessibleMode = false,
+		onAccessibleModeChange = (/** @type {boolean} */ enabled) => {}
+	} = $props();
+
+	/** @type {HTMLElement | undefined} */
+	let frame = $state();
+	onMount(() => {
+		// Put keyboard and screen reader users inside the tutorial, and put them
+		// back where they were when it closes.
+		const previous = /** @type {HTMLElement | null} */ (document.activeElement);
+		frame?.focus({ preventScroll: true });
+		return () => previous?.focus?.({ preventScroll: true });
+	});
 
 	/**
 	 * Hard mode feedback for a demo guess that was entered but rejected
@@ -156,7 +172,21 @@
 	];
 </script>
 
-<div class="tutorial-frame">
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape') onClose();
+	}}
+/>
+
+<div
+	class="tutorial-frame"
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby="tutorial-title"
+	tabindex="-1"
+	bind:this={frame}
+>
+	<h2 id="tutorial-title" class="sr-only">How to play Foggle</h2>
 	<div class="tutorial">
 		{#each tutorialSteps as step, i}
 			<div
@@ -198,7 +228,25 @@
 				{/if}
 			</div>
 		{/each}
-		<button on:click={onClose}>Now let's play!</button>
+		<SpeechBubble>
+			<label class="a11y-option">
+				<input
+					type="checkbox"
+					checked={accessibleMode}
+					onchange={(e) => onAccessibleModeChange(e.currentTarget.checked)}
+				/>
+				<span>
+					<b>Accessible mode</b><br />
+					<span class="a11y-option-detail"
+						>Adds symbols to the clues (← green from the left, → from the right, ↔ both
+						ways, ? in the word, ✕ no match) so you don't need to tell the colors apart,
+						and a text box for typing guesses with a screen reader. You can also switch
+						it with the little person icon at the top of the game.</span
+					>
+				</span>
+			</label>
+		</SpeechBubble>
+		<button onclick={onClose}>Now let's play!</button>
 
 		<SpeechBubble>
 			<p>
@@ -213,7 +261,7 @@
 			</p>
 		</SpeechBubble>
 
-		<button class="close-btn" on:click={onClose}>&times;</button>
+		<button class="close-btn" onclick={onClose} aria-label="Close tutorial">&times;</button>
 	</div>
 </div>
 
@@ -234,6 +282,27 @@
 		transform-origin: center;
 		transform: scale(1.1);
 		text-decoration: wavy underline;
+	}
+	.a11y-option {
+		display: flex;
+		gap: 0.75rem;
+		align-items: flex-start;
+		font-size: 1.1rem;
+		cursor: pointer;
+	}
+	.a11y-option input {
+		width: 1.3rem;
+		height: 1.3rem;
+		margin-top: 0.2rem;
+		flex-shrink: 0;
+	}
+	.a11y-option-detail {
+		font:
+			0.95rem/1.35 system-ui,
+			sans-serif;
+	}
+	.tutorial-frame:focus {
+		outline: none;
 	}
 	.tutorial-frame {
 		position: fixed;
