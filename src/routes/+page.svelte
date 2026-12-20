@@ -211,10 +211,18 @@
 	}
 
 	/** Say something through the live region, even if it's the same as last time. */
+	let announcementTimeout: number | null = null;
 	async function announce(message: string) {
 		announcement = '';
 		await tick();
 		announcement = message;
+		// Clear it once it's been spoken, so someone reading through the page
+		// doesn't hear the same guess again here and on its row.
+		if (announcementTimeout) clearTimeout(announcementTimeout);
+		announcementTimeout = window.setTimeout(() => {
+			announcement = '';
+			announcementTimeout = null;
+		}, 8000);
 	}
 
 	let clueSummary = $derived(
@@ -312,16 +320,6 @@
 	/>
 {:else}{/if}
 <main style={backgroundAdjustments} inert={showTutorial}>
-	<!-- Invisible until reached with Tab, so screen reader and keyboard users
-	     find it first without changing the layout for anyone else. -->
-	<button
-		class="a11y-toggle"
-		aria-pressed={accessibleMode}
-		onclick={() => setAccessibleMode(!accessibleMode)}
-	>
-		Accessible mode: {accessibleMode ? 'on' : 'off'}
-		<span class="a11y-toggle-detail">(clue symbols and a text box for guesses)</span>
-	</button>
 	<div class="sr-only" role="status" aria-live="polite" aria-atomic="true">{announcement}</div>
 	<div class="top">
 		<span class="mode">
@@ -422,34 +420,61 @@
 				<span class="hard-mode-check" aria-hidden="true"></span>
 				Hard mode
 			</label>
-			<a
-				class="tutorial-button archive-button"
-				href="/archive"
-				aria-label="Archive"
-				data-tooltip="Archive"
-				title="Archive"
-			>
-				<svg
-					viewBox="0 0 24 24"
-					width="1.4rem"
-					height="1.4rem"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
+			<span class="header-icons">
+				<a
+					class="tutorial-button archive-button"
+					href="/archive"
+					aria-label="Archive"
+					data-tooltip="Archive"
+					title="Archive"
 				>
-					<rect x="3" y="5" width="18" height="16" rx="2" />
-					<path d="M3 10h18M8 3v4M16 3v4" />
-				</svg>
-			</a>
-			<button
-				class="tutorial-button"
-				onclick={() => (showTutorial = true)}
-				aria-label="How to play"
-				data-tooltip="Show Tutorial">?</button
-			>
+					<svg
+						viewBox="0 0 24 24"
+						width="1.4rem"
+						height="1.4rem"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<rect x="3" y="5" width="18" height="16" rx="2" />
+						<path d="M3 10h18M8 3v4M16 3v4" />
+					</svg>
+				</a>
+				<button
+					class="tutorial-button archive-button a11y-button"
+					class:on={accessibleMode}
+					aria-pressed={accessibleMode}
+					onclick={() => setAccessibleMode(!accessibleMode)}
+					aria-label="Accessible mode: clue symbols and a text box for guesses"
+					title={accessibleMode ? 'Accessible mode: on' : 'Accessible mode: off'}
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="1.5rem"
+						height="1.5rem"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<circle cx="12" cy="4" r="1.6" fill="currentColor" stroke="none" />
+						<path
+							d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5v5M12 14.5l-3 6.5M12 14.5l3 6.5"
+						/>
+					</svg>
+				</button>
+				<button
+					class="tutorial-button"
+					onclick={() => (showTutorial = true)}
+					aria-label="How to play"
+					data-tooltip="Show Tutorial">?</button
+				>
+			</span>
 		</div>
 	</div>
 
@@ -474,9 +499,10 @@
 						submitGuess();
 					}}
 				>
-					<label for="a11y-guess">Type a guess</label>
+					<label for="a11y-guess" class="sr-only">Type a guess</label>
 					<input
 						id="a11y-guess"
+						placeholder="type a guess"
 						type="text"
 						autocomplete="off"
 						autocapitalize="off"
@@ -527,54 +553,53 @@
 <svelte:window on:keydown={handleKeydown} on:pointerdown={() => (focusedByPointer = true)} />
 
 <style>
-	.a11y-toggle {
-		position: absolute;
-		top: 0.25rem;
-		left: 50%;
-		z-index: 100;
-		transform: translate(-50%, -200%);
-		padding: 0.5rem 0.75rem;
-		border-radius: 0.5rem;
-		background: #111;
-		color: #fff;
-		font:
-			1rem system-ui,
-			sans-serif;
-		text-decoration: none;
-		text-shadow: none;
-		white-space: nowrap;
+	.a11y-button.on svg {
+		box-sizing: content-box;
+		padding: 0.2rem;
+		border-radius: 50%;
+		background: var(--white);
+		color: #224;
 	}
-	.a11y-toggle:focus-visible {
-		transform: translate(-50%, 0);
-		outline: 3px solid #ffb65f;
-	}
-	.a11y-toggle-detail {
-		font-size: 0.8em;
+	.header-icons {
+		display: flex;
+		flex-wrap: nowrap;
 	}
 	.a11y-entry {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
-		font:
-			1rem system-ui,
-			sans-serif;
-		text-shadow: none;
+		font-family: 'Indoor Kid Web';
+		font-size: 1.1rem;
 	}
 	.a11y-entry input {
-		font: inherit;
-		font-size: 1.1rem;
-		width: 10rem;
-		padding: 0.3rem 0.5rem;
-		border-radius: 0.4rem;
-		border: 2px solid #fff;
+		font-family: 'Indoor Kid Web';
+		font-size: 1.4rem;
+		font-weight: bold;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		width: min(14rem, 60vw);
+		padding: 0.15rem 0.6rem;
+		border-radius: 8px;
+		border: 3px solid #222a;
+		background: var(--white);
+		color: #224;
 	}
-	.a11y-entry button {
-		font: inherit;
-		padding: 0.3rem 0.8rem;
-		border-radius: 0.4rem;
+	.a11y-entry input::placeholder {
+		font-size: 0.8em;
+		color: #6c757d;
+	}
+	.a11y-entry button,
+	.a11y-entry button:hover {
+		font-size: 1.1rem;
+		padding: 0.4rem 0.9rem;
+		border-radius: 0.5rem;
 		background: var(--white);
 		color: #222;
 		text-decoration: none;
+		text-shadow: none;
+	}
+	.a11y-entry button:hover {
+		filter: drop-shadow(2px 2px 2px rgba(0, 0, 0, 0.5));
 	}
 	button:focus-visible,
 	a:focus-visible,
@@ -727,7 +752,9 @@
 		text-shadow: 2px 2px 3px rgba(10, 50, 26, 0.467);
 		z-index: 99;
 		text-decoration: none;
-		width: 3rem;
+		/* Narrower on small phones so all three icons fit on one row (they keep
+		   their full height, so the tap targets stay tall). */
+		width: min(3rem, 9vw);
 		height: 3rem;
 	}
 	.archive-button {

@@ -99,18 +99,26 @@
 		position: relative;
 	}
 	:global(html.clue-labels) .clue-symbol {
-		display: block;
+		/* Same black circle as on the tiles, tucked into the key's corner. */
+		display: grid;
+		place-content: center;
 		position: absolute;
-		top: 1px;
-		right: 3px;
+		top: -5px;
+		right: -5px;
+		min-width: 16px;
+		height: 16px;
+		box-sizing: border-box;
+		padding: 0 2px;
+		border-radius: 8px;
+		background: #111;
+		border: 1px solid #fff;
+		color: #fff;
 		font:
-			bold 0.75rem/1 system-ui,
+			bold 11px/1 system-ui,
 			sans-serif;
-		color: #000;
-		text-shadow:
-			0 0 2px #fff,
-			0 0 2px #fff;
+		text-shadow: none;
 		pointer-events: none;
+		z-index: 1;
 	}
 	button.just-typed {
 		border-color: rgba(247, 126, 13, 0.852);

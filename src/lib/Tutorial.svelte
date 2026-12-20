@@ -240,7 +240,8 @@
 					<span class="a11y-option-detail"
 						>Adds symbols to the clues (← green from the left, → from the right, ↔ both
 						ways, ? in the word, ✕ no match) so you don't need to tell the colors apart,
-						and a text box for typing guesses with a screen reader.</span
+						and a text box for typing guesses with a screen reader. You can also switch
+						it with the little person icon at the top of the game.</span
 					>
 				</span>
 			</label>
