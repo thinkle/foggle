@@ -141,3 +141,112 @@ describe('getDailyGame', () => {
 		expect(gameInProgress.getCompletedDaily(yesterday)?.guesses).toEqual(['stair']);
 	});
 });
+
+describe('when a daily answer is swapped out after some people have played it', () => {
+	// "hydro" stands for the old answer; it isn't in the schedule any more.
+	const oldWord = 'hydro';
+
+	it('keeps a finished game on the word it was played with', async () => {
+		const { gameInProgress, gameManager, getDayIndex, getDailyWord } = await freshModules();
+		expect(getDailyWord()).not.toBe(oldWord);
+		gameInProgress.setSavedGame({
+			currentWord: oldWord,
+			guesses: ['stair', oldWord],
+			puzzleType: 'daily',
+			puzzleId: getDayIndex()
+		});
+		const game = gameManager.loadInitialGame();
+		expect(game.word).toBe(oldWord);
+		expect(game.guesses).toEqual(['stair', oldWord]);
+	});
+
+	it('lets a half-played game continue, across reloads, to a win', async () => {
+		const { gameInProgress, gameManager, getDayIndex } = await freshModules();
+		const saved = {
+			currentWord: oldWord,
+			puzzleType: 'daily' as const,
+			puzzleId: getDayIndex()
+		};
+		gameInProgress.setSavedGame({ ...saved, guesses: ['stair', 'cloud'] });
+		for (const guesses of [
+			['stair', 'cloud'],
+			['stair', 'cloud', 'brine']
+		]) {
+			const game = gameManager.loadInitialGame();
+			expect(game.word).toBe(oldWord);
+			expect(game.id).toBe(getDayIndex());
+			expect(game.guesses).toEqual(guesses);
+			// The page saves on load and again after each guess.
+			gameInProgress.setSavedGame({ ...saved, guesses });
+			gameInProgress.setSavedGame({ ...saved, guesses: ['stair', 'cloud', 'brine'] });
+		}
+		gameInProgress.setSavedGame({ ...saved, guesses: ['stair', 'cloud', 'brine', oldWord] });
+		expect(gameInProgress.getCompletedDaily(getDayIndex())?.solved).toBe(true);
+		expect(gameManager.loadInitialGame().guesses).toHaveLength(4);
+	});
+
+	it('gives anyone who has not started the new word', async () => {
+		const { gameManager, getDailyWord } = await freshModules();
+		const game = gameManager.loadInitialGame();
+		expect(game.word).toBe(getDailyWord());
+		expect(game.guesses).toEqual([]);
+	});
+
+	it('opens from the archive with the word it was played with', async () => {
+		const { gameInProgress } = await freshModules();
+		gameInProgress.setSavedGame({
+			currentWord: oldWord,
+			guesses: ['stair', oldWord],
+			puzzleType: 'daily',
+			puzzleId: 721
+		});
+		expect(gameInProgress.getArchiveGame(721)?.currentWord).toBe(oldWord);
+		expect(gameInProgress.getArchiveGame(720)).toBeNull();
+	});
+});
+
+describe('opening a finished daily from the archive', () => {
+	const lost = ['stair', 'cloud', 'brine', 'plumb', 'ghost', 'wreck'];
+
+	it.each([
+		['solved', ['stair', 'fog']],
+		['lost', lost]
+	])('leaves a %s game exactly as it was, so the streak survives', async (_, guesses) => {
+		const { gameInProgress } = await freshModules();
+		const { computeDailyStreak, onTimeHistory } = await import('./streak');
+		const streak = () =>
+			computeDailyStreak(onTimeHistory(gameInProgress.getGameHistory(), 'daily').reverse())
+				.length;
+		const play = (puzzleId: number, g: string[]) => ({
+			currentWord: 'fog',
+			guesses: g,
+			puzzleType: 'daily' as const,
+			puzzleId
+		});
+		gameInProgress.completeSavedGame({ ...play(10, ['fog']), solved: true });
+		gameInProgress.completeSavedGame({ ...play(11, guesses), solved: guesses !== lost });
+		gameInProgress.completeSavedGame({ ...play(12, ['fog']), solved: true });
+		const before = gameInProgress.getGameHistory();
+		expect(streak()).toBe(3);
+
+		gameInProgress.setSavedGame({ ...play(11, guesses), archive: true });
+
+		expect(gameInProgress.getGameHistory()).toEqual(before);
+		expect(streak()).toBe(3);
+	});
+
+	it('still files a missed daily as played late when it is finished', async () => {
+		const { gameInProgress } = await freshModules();
+		gameInProgress.setSavedGame({
+			currentWord: 'fog',
+			guesses: ['stair', 'fog'],
+			puzzleType: 'daily',
+			puzzleId: 11,
+			archive: true
+		});
+		expect(gameInProgress.getCompletedDaily(11)).toMatchObject({
+			solved: true,
+			playedLate: true
+		});
+	});
+});

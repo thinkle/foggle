@@ -188,6 +188,10 @@ function addToHistory(game: SavedGame): void {
  * moved to the history too, which is where the archive resumes them from.
  */
 function setSavedArchiveGame(game: SavedGame): void {
+	// Just looking back at a finished game (the page saves on load) must not re-file it
+	// as played late, which would drop it from the streak.
+	const finished = getCompletedDaily(game.puzzleId);
+	if (finished && (finished.solved || finished.guesses.length >= 6)) return;
 	const { archive: _archive, ...plain } = game;
 	const solved = game.guesses
 		.map((g) => g.toLowerCase())
@@ -224,12 +228,15 @@ export function getSavedArchiveGame(): SavedGame | null {
 	}
 }
 
-/** Guesses so far for a past daily: the archive slot first, then the history. */
-export function getArchiveGuesses(puzzleId: number): string[] {
+/**
+ * A past daily as this player started it, if they did: the archive slot first, then the
+ * history. Use its word rather than the schedule's, because a bad answer can be swapped
+ * out after some people have already played it.
+ */
+export function getArchiveGame(puzzleId: number): SavedGame | null {
 	const slot = getSavedArchiveGame();
-	if (slot && slot.puzzleId === puzzleId) return slot.guesses;
-	const entry = getGameHistory().find((g) => g.puzzleType === 'daily' && g.puzzleId === puzzleId);
-	return entry?.guesses ?? [];
+	if (slot && slot.puzzleId === puzzleId) return slot;
+	return getCompletedDaily(puzzleId);
 }
 
 export function clearSavedGame(puzzleType: PuzzleType = 'extra'): void {
