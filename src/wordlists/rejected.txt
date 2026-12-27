@@ -296,6 +296,7 @@ cunt	offensive: only a curse word or slur, hidden from the analysis tab
 cuppa	british spelling
 cutting	inflected form
 cuttlebone	obscure or niche
+cyber	slang, abbreviation or fragment
 da	slang, abbreviation or fragment
 daft	british spelling
 dago	blocked: slur, not even a valid guess
@@ -574,6 +575,7 @@ horsewhip	obscure or niche
 horst	obscure or niche
 huh	slang, abbreviation or fragment
 humour	british spelling
+hydro	slang, abbreviation or fragment
 hydrosphere	removed from upcoming (obscure)
 identified	inflected form
 ideologically	obscure or niche (-ly cutoff: Zipf above 3.0, the level of superbly)
@@ -653,6 +655,7 @@ kilometers	inflected form
 kinda	slang, abbreviation or fragment
 kinky	sensitive: never the answer, but fine to show
 kirigami	obscure or niche
+knights	inflected form
 knives	plural ending in s (irregular)
 kraut	blocked: slur, not even a valid guess
 krauts	blocked: slur, not even a valid guess
@@ -1220,6 +1223,7 @@ voters	inflected form
 vulva	sensitive: never the answer, but fine to show
 wadding	british spelling
 wadi	obscure or niche
+waging	inflected form
 wahoo	obscure or niche
 wales	inflected form
 walkie	slang, abbreviation or fragment

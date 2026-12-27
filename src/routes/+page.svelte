@@ -11,7 +11,7 @@
 	import type { Game } from '$lib/types';
 	import { gameManager } from '$lib/gameManager.svelte';
 	import { getWordIdentifier } from '$lib/encoder';
-	import { getArchiveGuesses } from '$lib/gameInProgress';
+	import { getArchiveGame } from '$lib/gameInProgress';
 	import { getDayIndex, getDateForDayIndex } from '../wordlists/magicNumber';
 	import { getDailyWord } from '$lib/words';
 	import { CLUE_LABELS_KEY, describeGuess, summarizeClues } from '$lib/a11y';
@@ -87,11 +87,12 @@
 		const archiveParam = new URL(window.location.href).searchParams.get('d');
 		const archiveId = archiveParam === null ? NaN : Number(archiveParam);
 		if (Number.isInteger(archiveId) && archiveId >= 0 && archiveId < getDayIndex()) {
+			const started = getArchiveGame(archiveId);
 			gameAndGuesses = {
 				id: archiveId,
 				type: 'daily',
-				word: getDailyWord(getDateForDayIndex(archiveId)),
-				guesses: getArchiveGuesses(archiveId),
+				word: started?.currentWord || getDailyWord(getDateForDayIndex(archiveId)),
+				guesses: started?.guesses ?? [],
 				archive: true
 			};
 		}

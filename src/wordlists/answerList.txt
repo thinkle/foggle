@@ -3179,7 +3179,6 @@ cutlet
 cutter
 cuttlefish
 cyan
-cyber
 cyberspace
 cycle
 cyclical
@@ -6246,7 +6245,6 @@ hydrant
 hydration
 hydraulic
 hydraulics
-hydro
 hydrogen
 hydrology
 hydroplane
@@ -7045,7 +7043,6 @@ kneecap
 knew
 knife
 knight
-knights
 knit
 knitter
 knitting
@@ -13641,7 +13638,6 @@ waffle
 waft
 wage
 wages
-waging
 wagon
 wagyu
 waist

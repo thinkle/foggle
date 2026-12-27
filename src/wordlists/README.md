@@ -186,3 +186,8 @@ answer compared with `main`, so you can check what went in.
 To prune obscure **upcoming** answers, `$W weak --max 2.3` lists them.
 `$W remove FILE` then drops them
 (it won't touch played or frozen days) and logs them in `rejected.txt`.
+
+`weak` only finds *rare* words. *Hydro* was common enough to pass it and ended up
+as a daily answer (#722). `$W unlisted` lists upcoming answers that WordNet has no
+entry for, whatever their frequency. Most are fine (*pajamas*, *herself*,
+*kimchi*), but it's a short list and it's where fragments like *cyber* turn up.

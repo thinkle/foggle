@@ -4,12 +4,13 @@
 	import { getPuzzleIdFromWord } from './words';
 	import { computeDailyStreak, onTimeHistory } from './streak';
 
-	let { theWord, victorious, mode } = $props();
+	let { theWord, victorious, mode, puzzleId } = $props();
 	let completeHistory = $derived(theWord ? getGameHistory() : []);
 	let currentGame = $derived.by(() => {
 		if (victorious) {
 			return {
-				puzzleId: getPuzzleIdFromWord(theWord),
+				// Not looked up from the word: a swapped-out answer isn't in the schedule.
+				puzzleId: puzzleId ?? getPuzzleIdFromWord(theWord),
 				puzzleType: mode,
 				solved: true,
 				guesses: [theWord],

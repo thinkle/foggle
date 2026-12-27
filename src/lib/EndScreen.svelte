@@ -188,7 +188,8 @@
 					{@render share()}
 				</div>
 			</div>
-			{#if !archive}<StreakInfo {mode} victorious={victory} {theWord}></StreakInfo>{/if}
+			{#if !archive}<StreakInfo {mode} victorious={victory} {theWord} {puzzleId}
+				></StreakInfo>{/if}
 			<br />{@render playAgain()}
 		</SpeechBubble>
 	</div>

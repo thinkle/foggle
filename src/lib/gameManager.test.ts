@@ -141,3 +141,66 @@ describe('getDailyGame', () => {
 		expect(gameInProgress.getCompletedDaily(yesterday)?.guesses).toEqual(['stair']);
 	});
 });
+
+describe('when a daily answer is swapped out after some people have played it', () => {
+	// "hydro" stands for the old answer; it isn't in the schedule any more.
+	const oldWord = 'hydro';
+
+	it('keeps a finished game on the word it was played with', async () => {
+		const { gameInProgress, gameManager, getDayIndex, getDailyWord } = await freshModules();
+		expect(getDailyWord()).not.toBe(oldWord);
+		gameInProgress.setSavedGame({
+			currentWord: oldWord,
+			guesses: ['stair', oldWord],
+			puzzleType: 'daily',
+			puzzleId: getDayIndex()
+		});
+		const game = gameManager.loadInitialGame();
+		expect(game.word).toBe(oldWord);
+		expect(game.guesses).toEqual(['stair', oldWord]);
+	});
+
+	it('lets a half-played game continue, across reloads, to a win', async () => {
+		const { gameInProgress, gameManager, getDayIndex } = await freshModules();
+		const saved = {
+			currentWord: oldWord,
+			puzzleType: 'daily' as const,
+			puzzleId: getDayIndex()
+		};
+		gameInProgress.setSavedGame({ ...saved, guesses: ['stair', 'cloud'] });
+		for (const guesses of [
+			['stair', 'cloud'],
+			['stair', 'cloud', 'brine']
+		]) {
+			const game = gameManager.loadInitialGame();
+			expect(game.word).toBe(oldWord);
+			expect(game.id).toBe(getDayIndex());
+			expect(game.guesses).toEqual(guesses);
+			// The page saves on load and again after each guess.
+			gameInProgress.setSavedGame({ ...saved, guesses });
+			gameInProgress.setSavedGame({ ...saved, guesses: ['stair', 'cloud', 'brine'] });
+		}
+		gameInProgress.setSavedGame({ ...saved, guesses: ['stair', 'cloud', 'brine', oldWord] });
+		expect(gameInProgress.getCompletedDaily(getDayIndex())?.solved).toBe(true);
+		expect(gameManager.loadInitialGame().guesses).toHaveLength(4);
+	});
+
+	it('gives anyone who has not started the new word', async () => {
+		const { gameManager, getDailyWord } = await freshModules();
+		const game = gameManager.loadInitialGame();
+		expect(game.word).toBe(getDailyWord());
+		expect(game.guesses).toEqual([]);
+	});
+
+	it('opens from the archive with the word it was played with', async () => {
+		const { gameInProgress } = await freshModules();
+		gameInProgress.setSavedGame({
+			currentWord: oldWord,
+			guesses: ['stair', oldWord],
+			puzzleType: 'daily',
+			puzzleId: 721
+		});
+		expect(gameInProgress.getArchiveGame(721)?.currentWord).toBe(oldWord);
+		expect(gameInProgress.getArchiveGame(720)).toBeNull();
+	});
+});

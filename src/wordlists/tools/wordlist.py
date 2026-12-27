@@ -21,6 +21,8 @@ without reading the whole list.
 
   python src/wordlists/tools/wordlist.py weak [--max 2.5]
       Upcoming answers that look obscure, for review.
+  python src/wordlists/tools/wordlist.py unlisted
+      Upcoming answers WordNet has no entry for, however common they are.
   python src/wordlists/tools/wordlist.py remove FILE
       Remove words from the upcoming list (refuses to touch already-played days)
       and record them in rejected.txt so they are never proposed again.
@@ -284,6 +286,18 @@ def cmd_weak(a):
 	out = sorted((z(w), w) for w in fut if z(w) < a.max or (a.inflected and looks_inflected(w, valid)))
 	print(f'# {len(out)} upcoming answers', file=sys.stderr)
 	print(' '.join(w for _, w in out))
+
+
+def cmd_unlisted(_):
+	"""Upcoming answers with no WordNet entry: fragments (cyber), stray plurals, new coinages.
+
+	`weak` only finds rare words, so a common fragment slips past it. Expect plenty of
+	good words here too (pronouns, foods, newer compounds); it's a list to read.
+	"""
+	en = _wordnet()
+	out = [w for w in schedule()[day_index() + 1:] if not en.synsets(w)]
+	print(f'# {len(out)} upcoming answers with no WordNet entry', file=sys.stderr)
+	print(' '.join(sorted(out)))
 
 
 def cmd_remove(a):
@@ -551,6 +565,7 @@ def main():
 	w.add_argument('--max', type=float, default=2.5)
 	w.add_argument('--inflected', action='store_true', help='also include inflected-looking forms')
 	w.set_defaults(fn=cmd_weak)
+	sub.add_parser('unlisted', help='upcoming answers with no WordNet entry').set_defaults(fn=cmd_unlisted)
 	ch = sub.add_parser('check', help='classify a brainstormed word list: new/answer/rejected/invalid')
 	ch.add_argument('file', help="file of words, or '-' for stdin")
 	ch.add_argument('--new-out', help='write just the new words to this file')
