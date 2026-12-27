@@ -204,3 +204,49 @@ describe('when a daily answer is swapped out after some people have played it', 
 		expect(gameInProgress.getArchiveGame(720)).toBeNull();
 	});
 });
+
+describe('opening a finished daily from the archive', () => {
+	const lost = ['stair', 'cloud', 'brine', 'plumb', 'ghost', 'wreck'];
+
+	it.each([
+		['solved', ['stair', 'fog']],
+		['lost', lost]
+	])('leaves a %s game exactly as it was, so the streak survives', async (_, guesses) => {
+		const { gameInProgress } = await freshModules();
+		const { computeDailyStreak, onTimeHistory } = await import('./streak');
+		const streak = () =>
+			computeDailyStreak(onTimeHistory(gameInProgress.getGameHistory(), 'daily').reverse())
+				.length;
+		const play = (puzzleId: number, g: string[]) => ({
+			currentWord: 'fog',
+			guesses: g,
+			puzzleType: 'daily' as const,
+			puzzleId
+		});
+		gameInProgress.completeSavedGame({ ...play(10, ['fog']), solved: true });
+		gameInProgress.completeSavedGame({ ...play(11, guesses), solved: guesses !== lost });
+		gameInProgress.completeSavedGame({ ...play(12, ['fog']), solved: true });
+		const before = gameInProgress.getGameHistory();
+		expect(streak()).toBe(3);
+
+		gameInProgress.setSavedGame({ ...play(11, guesses), archive: true });
+
+		expect(gameInProgress.getGameHistory()).toEqual(before);
+		expect(streak()).toBe(3);
+	});
+
+	it('still files a missed daily as played late when it is finished', async () => {
+		const { gameInProgress } = await freshModules();
+		gameInProgress.setSavedGame({
+			currentWord: 'fog',
+			guesses: ['stair', 'fog'],
+			puzzleType: 'daily',
+			puzzleId: 11,
+			archive: true
+		});
+		expect(gameInProgress.getCompletedDaily(11)).toMatchObject({
+			solved: true,
+			playedLate: true
+		});
+	});
+});

@@ -188,6 +188,10 @@ function addToHistory(game: SavedGame): void {
  * moved to the history too, which is where the archive resumes them from.
  */
 function setSavedArchiveGame(game: SavedGame): void {
+	// Just looking back at a finished game (the page saves on load) must not re-file it
+	// as played late, which would drop it from the streak.
+	const finished = getCompletedDaily(game.puzzleId);
+	if (finished && (finished.solved || finished.guesses.length >= 6)) return;
 	const { archive: _archive, ...plain } = game;
 	const solved = game.guesses
 		.map((g) => g.toLowerCase())

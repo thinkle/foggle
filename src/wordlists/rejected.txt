@@ -979,6 +979,7 @@ rhesus	obscure or niche
 rick	proper noun or brand
 rickey	proper noun or brand
 rickrack	obscure or niche
+rights	inflected form
 rigorously	obscure or niche (-ly cutoff: Zipf above 3.0, the level of superbly)
 ripper	slang, abbreviation or fragment
 rocking	inflected form
@@ -1082,6 +1083,7 @@ spic	blocked: slur, not even a valid guess
 spics	blocked: slur, not even a valid guess
 spitz	obscure or niche
 spoilt	british spelling
+sports	inflected form
 springer	proper noun or brand
 springs	inflected form
 spurs	inflected form
@@ -1202,6 +1204,7 @@ urinate	sensitive: never the answer, but fine to show
 utilise	british spelling
 vaccinated	inflected form
 vagina	sensitive: never the answer, but fine to show
+values	inflected form
 vanished	inflected form
 varied	inflected form
 vela	proper noun or brand

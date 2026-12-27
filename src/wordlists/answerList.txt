@@ -10569,7 +10569,6 @@ righteousness
 rightful
 rightfully
 rightly
-rights
 rigid
 rigmarole
 rigorous
@@ -11738,7 +11737,6 @@ spoon
 sporadic
 spore
 sport
-sports
 sporty
 spot
 spotless
@@ -13413,7 +13411,6 @@ valor
 valuable
 valuables
 value
-values
 valve
 vampire
 van
