@@ -140,8 +140,10 @@
 
 {#snippet playAgain()}
 	{#if archive}
-		<a class="archive-link" href="/archive">Back to the archive</a>
-		<button onclick={onBackToToday}>Today's Daily</button>
+		<span class="button-group">
+			<a class="archive-link" href="/archive">Back to the archive</a>
+			<button onclick={onBackToToday}>Today's Daily</button>
+		</span>
 	{:else if mode === 'daily'}
 		<p>There will be a new daily puzzle tomorrow!</p>
 		<button onclick={onPlayAgain}>Play Unlimited Mode</button>
@@ -317,6 +319,7 @@
 	}
 
 	button,
+	.archive-link,
 	:global(.action-buttons button) {
 		display: inline-flex;
 		align-items: center;
@@ -348,7 +351,15 @@
 			box-shadow 0.2s,
 			background 0.2s;
 	}
+	/* Links inherit the speech bubble's text styles where buttons don't. */
+	.archive-link {
+		font-size: 13.3333px;
+		font-weight: 400;
+		line-height: normal;
+		text-shadow: none;
+	}
 	button:hover,
+	.archive-link:hover,
 	:global(.action-buttons button:hover) {
 		transform: translate(-2px, -2px);
 		box-shadow: 4px 4px 0 black; /* bigger shadow offset */
