@@ -48,7 +48,9 @@
 	let wasManuallyAligned = $state(false);
 
 	let maxGuessLength = $derived.by(() => {
-		let maxGuessLength = nextGuess.length;
+		// The current-guess row is padded out to the shortest length the answer
+		// could be, so it can be longer than anything typed so far.
+		let maxGuessLength = Math.max(nextGuess.length, feedback?.minWordLength ?? 0);
 		for (let guess of guesses) {
 			maxGuessLength = Math.max(maxGuessLength, guess.length);
 		}
